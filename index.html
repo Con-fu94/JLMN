@@ -728,9 +728,12 @@ function cloudPut(path,data){
     else if(!sn.metadata.fromCache&&SY.owner&&(Object.keys(ED.mod).length||ED.add.length||ED.del.length))cloudPut("app/edits",{ed:ED});
     if(!sn.metadata.fromCache)okMsg();
   },()=>{clearTimeout(tm);syncMsg("Sync stopped. Using what's saved on this device.")});
+  let stFirst=true;
   db.doc("app/status").onSnapshot(sn=>{
     if(!sn.metadata.fromCache)SY.ready["app/status"]=1;
-    if(sn.exists){const d=sn.data().st||{};Object.keys(VST).forEach(k=>delete VST[k]);Object.assign(VST,jcl(d));save("jlm-bars-vstatus",VST);render()}
+    if(sn.exists){const d=jcl(sn.data().st||{});
+      if(stFirst&&!sn.metadata.fromCache){stFirst=false;const extra=Object.keys(VST).filter(k=>!(k in d));extra.forEach(k=>d[k]=VST[k]);Object.keys(VST).forEach(k=>delete VST[k]);Object.assign(VST,d);save("jlm-bars-vstatus",VST);if(extra.length)cloudPut("app/status",{st:VST});render();return}
+      Object.keys(VST).forEach(k=>delete VST[k]);Object.assign(VST,d);save("jlm-bars-vstatus",VST);render()}
     else if(!sn.metadata.fromCache&&SY.owner&&Object.keys(VST).length)cloudPut("app/status",{st:VST});
   },()=>{});
   const uid=user?await user.id().catch(()=>null):null;
