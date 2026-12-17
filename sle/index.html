@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Objectif ELS</title>
+<meta name="claude:search" content="A practice app for the Canadian federal public service Second Language Evaluation (SLE) in French. Pick reading, writing or oral, and a target level A, B, C or E; timing, hints, feedback and question difficulty adapt to the level. Includes timed reading passages, grammar and error-spotting items, spoken interview prompts with dictation and feedback, and listening clips. Dark navy design with a colour scale from teal to red for the levels.">
+<meta name="theme-color" content="#0b1433">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--p:#121c45;--p2:#19265a;--line:#2b3a7c;--ink:#eef1ff;--mute:#aab4e0;--acc:#3b4fd8;--A:#4fc1c6;--B:#f7e463;--C:#f08a3c;--E:#e8452c;--ok:#4fc1c6;--bad:#ff6f5c;--lv:var(--B)}
+body[data-l=A]{--lv:var(--A)}body[data-l=B]{--lv:var(--B)}body[data-l=C]{--lv:var(--C)}body[data-l=E]{--lv:var(--E)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05}
+h2{font-size:clamp(22px,3vw,28px)}
+h3{font-size:21px}
+p{margin:0 0 .8em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--lv);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+.top{position:sticky;top:0;z-index:5;background:rgba(11,20,51,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
+.brand{white-space:nowrap;background:none;border:0;padding:8px 0;font:800 20px "Red Hat Display",sans-serif;display:flex;align-items:center;gap:10px}
+.brand i{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--A),var(--B) 45%,var(--C) 70%,var(--E));display:block}
+.top .sp{flex:1}
+.chip{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px;background:var(--c,var(--lv));color:#0b1433}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px}
+.ghost:hover{border-color:var(--mute)}
+.btn{border:0;border-radius:12px;padding:12px 20px;min-height:48px;font-weight:700;background:var(--acc);color:#fff}
+.btn:hover{filter:brightness(1.12)}
+.btn.lv{background:var(--lv);color:#0b1433}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:none}
+.hero{padding:clamp(28px,5vw,56px) 0 28px;background:radial-gradient(1200px 400px at 80% -10%,rgba(59,79,216,.45),transparent 70%)}
+.lead{font-size:18px;color:var(--mute);max-width:62ch}
+.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:26px 0 10px}
+.lvb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px 16px 16px;border-radius:16px;border:2px solid transparent;background:var(--p);min-height:110px;position:relative;overflow:hidden}
+.lvb b{font:800 44px/1 "Red Hat Display",sans-serif;color:var(--c)}
+.lvb span{font-size:14px;color:var(--mute)}
+.lvb::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--c)}
+.lvb.on{background:var(--c);color:#0b1433}
+.lvb.on b,.lvb.on span{color:#0b1433}
+.scale{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--A),var(--B),var(--C),var(--E));margin:6px 0 4px}
+.scalel{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.adapt{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:18px 0 0}
+.adapt li{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;background:var(--p)}
+.adapt li:first-child{background:var(--lv);color:#0b1433;border-color:transparent;font-weight:700}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;padding:8px 0 40px}
+.sk{background:var(--p);border-radius:20px;padding:22px;display:flex;flex-direction:column;border-top:6px solid var(--lv)}
+.sk .ic{width:52px;height:52px;border-radius:14px;background:var(--p2);display:grid;place-items:center;margin-bottom:14px}
+.sk .ic svg{width:30px;height:30px;stroke:var(--lv);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sk .en{color:var(--mute);font-size:14px;margin:-4px 0 10px}
+.sk .last{font-size:14px;color:var(--mute);margin-top:auto;padding-top:8px}
+.sk .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.sk .btns .btn{flex:1 1 auto}
+.band{background:var(--p);padding:32px 0;border-top:1px solid var(--line)}
+.hist{display:grid;gap:8px;margin-top:12px}
+.hrow{display:grid;grid-template-columns:minmax(0,1.4fr) 44px minmax(0,2fr) 70px;gap:12px;align-items:center;font-size:15px}
+.hbar{height:10px;border-radius:99px;background:var(--p2);overflow:hidden}
+.hbar i{display:block;height:100%;background:var(--c,var(--lv))}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+foot,footer{display:block;padding:28px 0 40px;color:var(--mute);font-size:14px}
+.run{padding:20px clamp(16px,4vw,32px) 60px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:16px}
+.bar .sp{flex:1}
+.clock{font:800 22px "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums;padding:4px 12px;border-radius:10px;background:var(--p)}
+.clock.low{color:var(--B)}.clock.over{color:var(--bad)}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+.doc{background:#f6f7fb;color:#151a2e;border-radius:16px;padding:clamp(18px,3vw,30px);font-size:17px;line-height:1.65}
+@media(min-width:861px){.doc{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}}
+.doc h2{color:#0b1433}
+.kind{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.doc .kind{color:#55607f}
+.gl{margin-top:16px;border-top:1px solid #d8dcea;padding-top:10px}
+.gl summary{cursor:pointer;font-weight:700;min-height:32px}
+.gl dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 0;font-size:15px}
+.gl dt{font-weight:700}.gl dd{margin:0;color:#4a5370}
+.qs{display:grid;gap:14px}
+.q{border:0;margin:0;background:var(--p);border-radius:16px;padding:16px}
+.q legend,.qt{font-weight:700;font-size:17px;padding:0;margin-bottom:10px;float:left;width:100%}
+.opts{display:grid;gap:8px;clear:both}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;border:2px solid var(--line);background:var(--p2);border-radius:12px;padding:10px 14px;min-height:48px}
+.opt em{font-style:normal;font-weight:800;color:var(--mute);min-width:1.2em}
+.opt:hover:not([disabled]){border-color:var(--mute)}
+.opt.sel{border-color:var(--lv);background:color-mix(in srgb,var(--lv) 16%,var(--p2))}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 22%,var(--p2))}
+.opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--p2))}
+.opt.gone{opacity:.3;text-decoration:line-through}
+.opt[disabled]{cursor:default}
+.why{margin-top:10px;font-size:15px;padding:10px 12px;border-radius:10px;background:var(--bg);border-left:4px solid var(--ok)}
+.why.bad{border-left-color:var(--bad)}
+.hint{margin-top:10px;background:none;border:1px dashed var(--line);border-radius:10px;padding:8px 12px;min-height:40px;font-size:14px;color:var(--mute)}
+.go{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:18px}
+.card{background:var(--p);border-radius:20px;padding:clamp(18px,3vw,28px)}
+.stem{font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.3;font-family:"Red Hat Text",sans-serif}
+.blank{display:inline-block;min-width:5em;border-bottom:3px solid var(--lv);text-align:center;color:var(--lv)}
+.seg{border-bottom:3px solid var(--line);padding:0 2px;margin-right:4px}
+.seg sub{font-weight:800;color:var(--lv);font-size:13px;margin-left:2px}
+.meter{display:flex;gap:4px;margin:0 0 16px}
+.meter i{flex:1;height:6px;border-radius:9px;background:var(--p2)}
+.meter i.d{background:var(--lv)}
+.prompt h2{font-size:clamp(22px,3.2vw,32px);line-height:1.25}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.big{font:800 clamp(44px,9vw,84px)/1 "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+.prog{height:12px;background:var(--p2);border-radius:99px;overflow:hidden;margin:12px 0}
+.prog i{display:block;height:100%;width:0;background:var(--lv);transition:width .4s linear}
+textarea{width:100%;min-height:180px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text",sans-serif;padding:14px;resize:vertical}
+.mic{border:2px solid var(--lv);background:none;border-radius:999px;padding:10px 18px;min-height:48px;font-weight:700}
+.mic.on{background:var(--bad);border-color:var(--bad);color:#fff;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,111,92,.15)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.partial{color:var(--mute);font-style:italic;min-height:1.5em}
+.phr{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:8px 0 0}
+.phr li{background:var(--p2);border-radius:10px;padding:6px 10px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.pc{display:flex;flex-direction:column;gap:8px}
+.pc .btn{margin-top:auto;align-self:flex-start}
+.fb{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:16px}
+.chk{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.chk li{display:grid;grid-template-columns:28px 1fr;gap:6px}
+.chk b{font-size:18px}
+.y{color:var(--ok)}.n{color:var(--bad)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{background:var(--p2);border-radius:8px;padding:3px 9px;font-size:14px}
+.tags span.lA{box-shadow:inset 0 -3px var(--A)}.tags span.lB{box-shadow:inset 0 -3px var(--B)}.tags span.lC{box-shadow:inset 0 -3px var(--C)}.tags span.lE{box-shadow:inset 0 -3px var(--E)}
+details.model summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:8px}details.model summary::before{content:"▸";color:var(--lv)}details.model[open] summary::before{content:"▾"}
+.ai{border:2px solid var(--acc)}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:start}
+@media(max-width:860px){.res{grid-template-columns:minmax(0,1fr)}}
+.lvrow{display:grid;grid-template-columns:36px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:8px 0}
+.lvrow b{font:800 22px "Red Hat Display",sans-serif;color:var(--c)}
+.rev{display:grid;gap:10px;margin-top:10px}
+.rv{background:var(--p);border-radius:14px;padding:14px 16px;border-left:5px solid var(--ok)}
+.rv.bad{border-left-color:var(--bad)}
+.note{color:var(--B);font-size:15px;min-height:1.4em}
+.sec{padding:24px 0}
+@media(max-width:600px){.brand{font-size:17px}.top .chip{font-size:12px;padding:4px 9px}.levels{grid-template-columns:repeat(2,minmax(0,1fr))}.hrow{grid-template-columns:minmax(0,1fr) 40px 64px}.hrow .hbar{display:none}}
+</style>
+</head>
+<body data-l="B">
+<div id="app"><p style="padding:40px">Chargement de l'application…</p></div>
+<script src="data.js"></script>
+<script>
+{
+const D = window.SLE_DATA, LV = D.LEVELS, ORD = ["A", "B", "C", "E"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const perm = n => shuf([...Array(n).keys()]);
+const rank = l => ORD.indexOf(l);
+const fmt = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const LET = "ABCD";
+const SKN = {read: "Compréhension de l'écrit", write: "Expression écrite", oral: "Expression orale", listen: "Compréhension orale"};
+const W = "a-zàâäçéèêëîïôöùûüÿœæ";
+
+let store = {level: "B", hist: []};
+try { const s = JSON.parse(localStorage.getItem("sle.v1")); if (s && s.level) store = Object.assign(store, s); } catch (e) {}
+const save = () => { try { localStorage.setItem("sle.v1", JSON.stringify(store)); } catch (e) {} };
+let S = {view: "home", sess: null, res: null};
+
+const ICON = {
+  read: '<svg viewBox="0 0 24 24"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2z"/><path d="M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>',
+  write: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/><path d="M14 20h6"/></svg>',
+  oral: '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg>'
+};
+
+const ADAPT = {
+  A: ["Aide maximale", "Sans limite de temps", "Corrigé après chaque réponse", "Indices illimités", "Glossaire anglais", "Écoute illimitée, débit lent", "Préparation orale : 60 s"],
+  B: ["Aide modérée", "Chrono généreux : 18 min lecture, 16 min écriture", "Corrigé après chaque réponse", "3 indices par séance", "Glossaire anglais", "Écoute : 3 fois", "Préparation orale : 45 s"],
+  C: ["Conditions d'examen", "Chrono : 14 min lecture, 12 min écriture", "Corrigé à la fin seulement", "Aucun indice", "Écoute : 2 fois", "Préparation orale : 30 s"],
+  E: ["Plus exigeant que l'examen", "Chrono strict : remise automatique", "Corrigé à la fin seulement", "Aucun indice", "Écoute unique, débit rapide", "Préparation orale : 20 s"]
+};
+
+/* ---------- helpers on data ---------- */
+const passage = id => D.READ.find(p => p.id === id);
+const oralP = id => D.ORAL.find(p => p.id === id);
+function band(L) { const r = rank(L); return [Math.max(0, r - 1), Math.min(3, r + 1)]; }
+function nearLevels(l) { const r = rank(l); return [r, r - 1, r + 1, r - 2, r + 2, r - 3, r + 3].filter(i => i >= 0 && i < 4).map(i => ORD[i]); }
+
+/* ---------- render ---------- */
+function top() {
+  const inSess = S.view !== "home";
+  return `<header class="top"><div class="wrap"><button class="brand" data-act="home" aria-label="Accueil"><i></i>Objectif ELS</button><span class="sp"></span>${inSess ? `<span class="chip">Niveau visé ${store.level}</span><button class="ghost" data-act="home">${S.view === "result" ? "Accueil" : "Quitter"}</button>` : ""}</div></header>`;
+}
+function render() {
+  document.body.dataset.l = store.level;
+  $("#app").innerHTML = top() + (V[S.view] || V.home)();
+}
+function go(v) { S.view = v; render(); window.scrollTo(0, 0); }
+
+const V = {};
+
+V.home = () => {
+  const L = store.level;
+  const lv = ORD.map(l => `<button class="lvb${l === L ? " on" : ""}" style="--c:${LV[l].color}" data-act="lvl" data-v="${l}" aria-pressed="${l === L}"><b>${l}</b><strong>${LV[l].title}</strong><span>${LV[l].sub}</span></button>`).join("");
+  const last = k => {
+    const h = store.hist.filter(x => x.skill === k && x.L === L).slice(-1)[0];
+    return h ? `<p class="last">Dernière séance : ${h.k}/${h.n}${h.est ? " · estimation " + esc(h.est) : ""}</p>` : `<p class="last">Pas encore de séance au niveau ${L}.</p>`;
+  };
+  const card = (k, acts, extra = "") => `<article class="sk"><div class="ic">${ICON[k]}</div><h3>${D.SKILLS[k].fr}</h3><p class="en">${D.SKILLS[k].en}</p><p>${D.SKILLS[k][L]}</p>${extra}${k === "oral" ? last("listen").replace("Dernière séance", "Dernière écoute") : last(k)}<div class="btns">${acts}</div></article>`;
+  const hist = store.hist.slice(-8).reverse();
+  return `<section class="hero"><div class="wrap">
+    <h1>Visez votre niveau ELS en français.</h1>
+    <p class="lead">Choisissez le niveau visé, puis l'épreuve. Les textes, le chrono, les indices et la rétroaction s'ajustent : beaucoup d'aide au niveau A, conditions plus dures que l'examen au niveau E.</p>
+    <p class="muted small">Practice for the federal Second Language Evaluation. Pick your target level, then reading, writing or oral.</p>
+    <div class="levels" role="group" aria-label="Niveau visé">${lv}</div>
+    <div class="scale" aria-hidden="true"></div><div class="scalel"><span>Plus facile</span><span>Plus difficile</span></div>
+    <ul class="adapt">${ADAPT[L].map(x => `<li>${x}</li>`).join("")}<li>Les questions montent ou descendent d'un cran selon vos réponses</li></ul>
+  </div></section>
+  <section class="wrap"><div class="skills">
+    ${card("read", `<button class="btn lv" data-act="startRead">Commencer la lecture</button>`)}
+    ${card("write", `<button class="btn lv" data-act="startWrite">Commencer l'écriture</button>`)}
+    ${card("oral", `<button class="btn lv" data-act="oral">Parler</button><button class="btn" data-act="startListen">Écouter</button>`)}
+  </div></section>
+  <section class="band"><div class="wrap">
+    <h2>Votre progression</h2>
+    ${hist.length ? `<div class="hist">${hist.map(h => `<div class="hrow"><span>${SKN[h.skill]}<br><span class="muted small">${new Date(h.d).toLocaleDateString("fr-CA", {day: "numeric", month: "short"})}${h.est ? " · estimation " + esc(h.est) : ""}</span></span><span class="chip" style="--c:${LV[h.L].color}">${h.L}</span><div class="hbar" style="--c:${LV[h.L].color}"><i style="width:${Math.round(h.k / h.n * 100)}%"></i></div><b>${h.skill === "oral" ? h.k + "/100" : h.k + "/" + h.n}</b></div>`).join("")}</div>` : `<p class="muted">Vos résultats apparaîtront ici. Ils restent sur cet appareil.</p>`}
+  </div></section>
+  <footer class="wrap">Outil de pratique indépendant, non affilié à la Commission de la fonction publique du Canada. Les exercices sont rédigés pour l'entraînement et les estimations de niveau sont indicatives.</footer>`;
+};
+
+/* ---------- reading ---------- */
+function pickPassage(level, used) {
+  for (const l of nearLevels(level)) {
+    const pool = D.READ.filter(p => p.l === l && !used.includes(p.id));
+    if (pool.length) return shuf(pool)[0];
+  }
+  return null;
+}
+function loadPassage(s, p) {
+  s.pid = p.id; s.used.push(p.id); s.picks = {}; s.elim = {}; s.checked = false;
+  s.perm = p.q.map(q => perm(q.o.length));
+}
+function startRead() {
+  const L = store.level;
+  const s = {skill: "read", L, t0: Date.now(), used: [], answers: [], n: 0, total: 3, hints: LV[L].hints};
+  loadPassage(s, pickPassage(L, []));
+  S.sess = s; go("read");
+}
+V.read = () => {
+  const s = S.sess, p = passage(s.pid), cfg = LV[s.L];
+  const paras = p.x.split("\n\n").map(t => `<p>${esc(t).replace(/\n/g, "<br>")}</p>`).join("");
+  const gl = cfg.gloss && p.g ? `<details class="gl"${s.L === "A" ? " open" : ""}><summary>Glossaire anglais</summary><dl>${Object.entries(p.g).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>` : "";
+  const qs = p.q.map((q, qi) => {
+    const pick = s.picks[qi], el = s.elim[qi] || [];
+    const opts = s.perm[qi].map((oi, k) => {
+      let c = "";
+      if (s.checked) c = oi === 0 ? "ok" : (pick === oi ? "no" : "");
+      else if (pick === oi) c = "sel";
+      if (el.includes(oi)) c += " gone";
+      return `<button class="opt ${c}" data-act="pickR" data-v="${qi}:${oi}"${s.checked || el.includes(oi) ? " disabled" : ""}><em>${LET[k]}</em><span>${esc(q.o[oi])}</span></button>`;
+    }).join("");
+    const hint = !s.checked && s.hints > 0 && el.length < 2 ? `<button class="hint" data-act="hintR" data-v="${qi}">Indice : retirer un mauvais choix${s.hints !== Infinity ? ` (${s.hints} restant${s.hints > 1 ? "s" : ""})` : ""}</button>` : "";
+    const why = s.checked ? `<div class="why${pick === 0 ? "" : " bad"}">${pick === 0 ? "Bonne réponse. " : "Réponse : " + esc(q.o[0]) + ". "}${esc(q.w)}</div>` : "";
+    return `<fieldset class="q"><legend>${qi + 1}. ${esc(q.q)}</legend><div class="opts">${opts}</div>${hint}${why}</fieldset>`;
+  }).join("");
+  const all = p.q.every((q, qi) => s.picks[qi] !== undefined);
+  const lastOne = s.n + 1 >= s.total;
+  const btn = s.checked
+    ? `<button class="btn lv" data-act="nextR">${lastOne ? "Voir mes résultats" : "Passage suivant"}</button>`
+    : `<button class="btn lv" data-act="checkR"${all ? "" : " disabled"}>${cfg.feedback ? "Valider mes réponses" : (lastOne ? "Terminer" : "Passage suivant")}</button>`;
+  const meter = Array.from({length: s.total}, (_, i) => `<i class="${i <= s.n ? "d" : ""}"></i>`).join("");
+  return `<main class="wrap run">
+   <div class="meter">${meter}</div>
+   <div class="bar"><span class="chip" style="--c:${LV[p.l].color}">Texte niveau ${p.l}${p.l !== s.L ? (rank(p.l) > rank(s.L) ? " ↑" : " ↓") : ""}</span><span class="muted">Passage ${s.n + 1} sur ${s.total}</span><span class="sp"></span><span id="clock" class="clock">${cfg.readMin ? fmt(cfg.readMin * 60) : "0:00"}</span></div>
+   <div class="split"><article class="doc"><p class="kind">${esc(p.k)}</p><h2>${esc(p.t)}</h2>${paras}${gl}</article><section class="qs">${qs}</section></div>
+   <div class="go">${all ? "" : `<span class="muted small" style="align-self:center">Répondez à toutes les questions.</span>`}${btn}</div></main>`;
+};
+function checkR() {
+  const s = S.sess, p = passage(s.pid);
+  p.q.forEach((q, qi) => s.answers.push({lvl: p.l, ok: s.picks[qi] === 0, q: q.q, ctx: p.t, pick: q.o[s.picks[qi]], right: q.o[0], w: q.w}));
+  if (LV[s.L].feedback) { s.checked = true; render(); } else nextR(true);
+}
+function nextR() {
+  const s = S.sess, p = passage(s.pid);
+  s.n++;
+  if (s.n >= s.total) return finish();
+  const mine = s.answers.slice(-p.q.length), acc = mine.filter(a => a.ok).length / mine.length;
+  const [lo, hi] = band(s.L);
+  let r = rank(p.l);
+  if (acc >= 0.75) r = Math.min(hi, r + 1); else if (acc < 0.5) r = Math.max(lo, r - 1);
+  const np = pickPassage(ORD[r], s.used);
+  if (!np) return finish();
+  loadPassage(s, np); render(); window.scrollTo(0, 0);
+}
+
+/* ---------- writing ---------- */
+function pickWrite(level, used) {
+  for (const l of nearLevels(level)) {
+    const pool = D.WRITE.map((w, i) => i).filter(i => D.WRITE[i].l === l && !used.includes(i));
+    if (pool.length) return shuf(pool)[0];
+  }
+  return -1;
+}
+function loadWrite(s) {
+  const i = pickWrite(s.cur, s.used);
+  if (i < 0) return false;
+  s.idx = i; s.used.push(i); s.pick = undefined; s.checked = false; s.elim = []; s.hintOn = false;
+  const it = D.WRITE[i];
+  s.perm = it.k === "error" ? [0, 1, 2, 3] : perm(it.o.length);
+  return true;
+}
+function startWrite() {
+  const L = store.level;
+  const s = {skill: "write", L, cur: L, t0: Date.now(), used: [], answers: [], n: 0, total: 12, up: 0, down: 0, hints: LV[L].hints};
+  loadWrite(s); S.sess = s; go("write");
+}
+const KIND = {blank: "Complétez la phrase", error: "Repérez l'erreur", best: "Choisissez la phrase correcte"};
+V.write = () => {
+  const s = S.sess, it = D.WRITE[s.idx], cfg = LV[s.L];
+  const right = it.k === "error" ? it.a : 0;
+  let stem;
+  if (it.k === "error") stem = `<p class="stem">${it.o.map((seg, k) => `<span class="seg">${esc(seg)}<sub>${LET[k]}</sub></span>`).join(" ")}</p>`;
+  else if (it.k === "blank") stem = `<p class="stem">${esc(it.s).replace("___", `<span class="blank">${s.pick !== undefined ? esc(it.o[s.pick]) : "&nbsp;"}</span>`)}</p>`;
+  else stem = `<p class="stem">${esc(it.s)}</p>`;
+  const opts = s.perm.map((oi, k) => {
+    let c = "";
+    if (s.checked) c = oi === right ? "ok" : (s.pick === oi ? "no" : "");
+    else if (s.pick === oi) c = "sel";
+    if (s.elim.includes(oi)) c += " gone";
+    return `<button class="opt ${c}" data-act="pickW" data-v="${oi}"${s.checked || s.elim.includes(oi) ? " disabled" : ""}><em>${LET[k]}</em><span>${esc(it.o[oi])}</span></button>`;
+  }).join("");
+  const hint = !s.checked && s.hints > 0 && !s.hintOn ? `<button class="hint" data-act="hintW">Indice : thème + retirer un mauvais choix${s.hints !== Infinity ? ` (${s.hints} restant${s.hints > 1 ? "s" : ""})` : ""}</button>` : "";
+  const why = s.checked ? `<div class="why${s.pick === right ? "" : " bad"}"><b>${s.pick === right ? "Exact." : "Réponse : " + (it.k === "error" ? LET[right] + " (" + esc(it.o[right]) + ")" : esc(it.o[0])) + "."}</b> ${esc(it.w)}</div>` : "";
+  const lastOne = s.n + 1 >= s.total;
+  const btn = s.checked ? `<button class="btn lv" data-act="nextW">${lastOne ? "Voir mes résultats" : "Question suivante"}</button>`
+    : `<button class="btn lv" data-act="checkW"${s.pick === undefined ? " disabled" : ""}>${cfg.feedback ? "Valider" : (lastOne ? "Terminer" : "Question suivante")}</button>`;
+  const meter = Array.from({length: s.total}, (_, i) => `<i class="${i <= s.n ? "d" : ""}"></i>`).join("");
+  return `<main class="wrap run" style="max-width:860px">
+   <div class="meter">${meter}</div>
+   <div class="bar"><span class="chip" style="--c:${LV[it.l].color}">Question niveau ${it.l}${it.l !== s.L ? (rank(it.l) > rank(s.L) ? " ↑" : " ↓") : ""}</span><span class="muted">${s.n + 1} sur ${s.total}</span><span class="sp"></span><span id="clock" class="clock">${cfg.writeMin ? fmt(cfg.writeMin * 60) : "0:00"}</span></div>
+   <section class="card"><p class="kind">${KIND[it.k]}${s.hintOn || s.checked ? " · " + esc(it.t) : ""}</p>${it.k === "error" ? `<p class="muted">Quelle partie contient une erreur?</p>` : ""}${stem}<div class="opts">${opts}</div>${hint}${why}</section>
+   <div class="go">${btn}</div></main>`;
+};
+function checkW() {
+  const s = S.sess, it = D.WRITE[s.idx], right = it.k === "error" ? it.a : 0, ok = s.pick === right;
+  s.answers.push({lvl: it.l, ok, t: it.t, q: it.k === "error" ? it.o.join(" ") : it.s, pick: it.o[s.pick], right: it.o[right], w: it.w});
+  const [lo, hi] = band(s.L);
+  if (ok) { s.down = 0; s.up++; if (s.up >= 2 && rank(s.cur) < hi) { s.cur = ORD[rank(s.cur) + 1]; s.up = 0; } }
+  else { s.up = 0; s.down++; if ((rank(s.cur) > rank(s.L) || s.down >= 2) && rank(s.cur) > lo) { s.cur = ORD[rank(s.cur) - 1]; s.down = 0; } }
+  if (LV[s.L].feedback) { s.checked = true; render(); } else nextW();
+}
+function nextW() {
+  const s = S.sess; s.n++;
+  if (s.n >= s.total || !loadWrite(s)) return finish();
+  render(); window.scrollTo(0, 0);
+}
+
+/* ---------- listening ---------- */
+let FRV = null;
+function loadVoices() { try { const vs = speechSynthesis.getVoices(); FRV = vs.find(v => /^fr[-_]CA/i.test(v.lang)) || vs.find(v => /^fr/i.test(v.lang)) || null; } catch (e) {} }
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function say(text, rate) {
+  if (!("speechSynthesis" in window)) return false;
+  loadVoices();
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = FRV ? FRV.lang : "fr-CA"; if (FRV) u.voice = FRV; u.rate = rate;
+    speechSynthesis.speak(u);
+    return !!FRV;
+  } catch (e) { return false; }
+}
+function startListen() {
+  const L = store.level, r = rank(L);
+  let items = D.LISTEN.map((x, i) => i).filter(i => D.LISTEN[i].l === L);
+  if (r > 0) { const w = D.LISTEN.map((x, i) => i).filter(i => D.LISTEN[i].l === ORD[r - 1]); items = [shuf(w)[0], ...shuf(items)]; }
+  if (r < 3 && LV[L].feedback === false) { const up = D.LISTEN.map((x, i) => i).filter(i => D.LISTEN[i].l === ORD[r + 1]); items.push(shuf(up)[0]); }
+  const s = {skill: "listen", L, t0: Date.now(), items, i: 0, answers: []};
+  S.sess = s; loadListen(s); go("listen");
+}
+function loadListen(s) { const it = D.LISTEN[s.items[s.i]]; s.plays = 0; s.picks = {}; s.checked = false; s.showText = false; s.noVoice = false; s.perm = it.q.map(q => perm(q.o.length)); }
+V.listen = () => {
+  const s = S.sess, it = D.LISTEN[s.items[s.i]], cfg = LV[s.L];
+  const left = cfg.plays === Infinity ? "illimitées" : Math.max(0, cfg.plays - s.plays);
+  const canPlay = cfg.plays === Infinity || s.plays < cfg.plays || s.checked;
+  const qs = it.q.map((q, qi) => {
+    const pick = s.picks[qi];
+    const opts = s.perm[qi].map((oi, k) => {
+      let c = s.checked ? (oi === 0 ? "ok" : (pick === oi ? "no" : "")) : (pick === oi ? "sel" : "");
+      return `<button class="opt ${c}" data-act="pickL" data-v="${qi}:${oi}"${s.checked ? " disabled" : ""}><em>${LET[k]}</em><span>${esc(q.o[oi])}</span></button>`;
+    }).join("");
+    return `<fieldset class="q"><legend>${qi + 1}. ${esc(q.q)}</legend><div class="opts">${opts}</div></fieldset>`;
+  }).join("");
+  const all = it.q.every((q, qi) => s.picks[qi] !== undefined), lastOne = s.i + 1 >= s.items.length;
+  const showT = s.checked || s.showText || s.noVoice;
+  return `<main class="wrap run" style="max-width:900px">
+   <div class="meter">${s.items.map((x, i) => `<i class="${i <= s.i ? "d" : ""}"></i>`).join("")}</div>
+   <div class="bar"><span class="chip" style="--c:${LV[it.l].color}">Extrait niveau ${it.l}</span><span class="muted">${s.i + 1} sur ${s.items.length}</span></div>
+   <section class="card"><p class="kind">Compréhension orale</p><h2>Écoutez l'extrait, puis répondez.</h2>
+    <div class="row"><button class="btn lv" data-act="play"${canPlay ? "" : " disabled"}>${s.plays ? "Réécouter" : "Écouter l'extrait"}</button><span class="muted">Écoutes restantes : ${left}</span>${s.L === "A" && !showT ? `<button class="ghost" data-act="showText">Lire la transcription</button>` : ""}</div>
+    ${s.noVoice ? `<p class="note">Aucune voix française dans ce navigateur : lisez la transcription à la place.</p>` : ""}
+    ${showT ? `<blockquote class="why" style="margin:14px 0 0">${esc(it.x)}</blockquote>` : ""}
+   </section>
+   <section class="qs" style="margin-top:14px">${qs}</section>
+   <div class="go">${s.checked ? `<button class="btn lv" data-act="nextL">${lastOne ? "Voir mes résultats" : "Extrait suivant"}</button>` : `<button class="btn lv" data-act="checkL"${all ? "" : " disabled"}>${cfg.feedback ? "Valider" : (lastOne ? "Terminer" : "Extrait suivant")}</button>`}</div></main>`;
+};
+function checkL() {
+  const s = S.sess, it = D.LISTEN[s.items[s.i]];
+  it.q.forEach((q, qi) => s.answers.push({lvl: it.l, ok: s.picks[qi] === 0, q: q.q, ctx: it.x, pick: q.o[s.picks[qi]], right: q.o[0], w: "Transcription : " + it.x}));
+  if (LV[s.L].feedback) { s.checked = true; render(); } else nextL();
+}
+function nextL() { const s = S.sess; s.i++; if (s.i >= s.items.length) return finish(); loadListen(s); render(); window.scrollTo(0, 0); }
+
+/* ---------- oral ---------- */
+V.oral = () => {
+  const L = store.level, ps = D.ORAL.filter(p => p.l === L);
+  return `<main class="wrap run">
+   <h1>Expression orale, niveau ${L}</h1>
+   <p class="lead">${D.SKILLS.oral[L]}</p>
+   <section class="card" style="border-top:6px solid var(--lv);margin:20px 0">
+    <h2>Simulation d'entrevue</h2>
+    <p>Quatre questions de suite, comme à l'épreuve : une question d'échauffement, deux questions de niveau ${L}${rank(L) < 3 ? ", puis une question plus difficile pour sonder le niveau supérieur" : ", puis une question difficile de plus"}. Préparation de ${LV[L].prep} s et ${fmt(LV[L].speak)} pour répondre.</p>
+    <button class="btn lv" data-act="sim">Commencer la simulation</button>
+   </section>
+   <h2>Questions à pratiquer</h2>
+   <div class="grid">${ps.map(p => `<article class="card pc"><p class="kind">${esc(p.th)}</p><p style="font-weight:700;font-size:18px">${esc(p.q)}</p>${LV[L].gloss ? `<p class="muted small">${esc(p.en)}</p>` : ""}<button class="btn" data-act="one" data-v="${p.id}">Pratiquer</button></article>`).join("")}</div>
+   <p class="muted small" style="margin-top:24px">Parlez à voix haute. Si votre navigateur le permet, le micro transcrit votre réponse pour l'analyser; sinon, tapez les grandes lignes après avoir parlé.</p>
+  </main>`;
+};
+function startOral(queue) {
+  S.sess = {skill: "oral", L: store.level, queue, i: 0, scores: []};
+  loadOral(); go("speak");
+}
+function loadOral() { const s = S.sess; s.phase = "ready"; s.text = ""; s.notes = ""; s.fb = null; s.ai = null; s.showEn = LV[s.L].gloss; s.prepDone = false; s.auto = false; }
+function simQueue() {
+  const L = store.level, r = rank(L), pool = l => shuf(D.ORAL.filter(p => p.l === l).map(p => p.id));
+  const warm = pool(ORD[Math.max(0, r - 1)])[0], main = pool(L).filter(id => id !== warm).slice(0, 2);
+  const probe = r < 3 ? pool(ORD[r + 1])[0] : pool("E").filter(id => !main.includes(id) && id !== warm)[0];
+  return [warm, ...main, probe];
+}
+V.speak = () => {
+  const s = S.sess, P = oralP(s.queue[s.i]), cfg = LV[s.L];
+  const showPh = cfg.gloss || s.phase === "done";
+  const needs = P.need.map(n => NEEDL[n]).join(", ");
+  let body = "";
+  if (s.phase === "ready") body = `<div class="row" style="margin-top:16px"><button class="btn lv" data-act="prep">Préparer ma réponse (${cfg.prep} s)</button><button class="ghost" data-act="speakNow">Répondre tout de suite</button></div>`;
+  if (s.phase === "prep") body = `<div class="card" style="background:var(--p2);margin-top:16px"><p class="kind">Préparation</p><div class="big" id="ptime">${fmt(cfg.prep)}</div><div class="prog"><i id="pbar"></i></div>
+    <p class="note" id="prepnote"${s.prepDone ? "" : " hidden"}>Temps écoulé : commencez à parler.</p>
+    <label class="small muted" for="notes">Notes rapides (mots-clés seulement)</label><textarea id="notes" style="min-height:90px" data-f="notes">${esc(s.notes)}</textarea>
+    <div class="row" style="margin-top:12px"><button class="btn lv" data-act="speakNow">Je suis prêt, je parle</button></div></div>`;
+  if (s.phase === "speak") body = `<div class="card" style="background:var(--p2);margin-top:16px"><p class="kind">Votre réponse · cible : environ ${P.l === s.L ? cfg.words : LV[P.l].words} mots</p><div class="big" id="ptime">${fmt(cfg.speak)}</div><div class="prog"><i id="pbar"></i></div>
+    <div class="row">${micAvail() ? `<button class="mic${micOn ? " on" : ""}" id="mic" data-act="mic">${micOn ? "Arrêter le micro" : "Dicter au micro"}</button>` : ""}<span class="note" id="micnote"></span></div>
+    <p class="partial" id="partial"></p>
+    <label class="small muted" for="ans">Transcription de votre réponse (modifiable)</label><textarea id="ans" data-f="text" placeholder="Parlez : le texte s'affiche ici. Vous pouvez aussi taper.">${esc(s.text)}</textarea>
+    <div class="row" style="margin-top:12px"><button class="btn lv" data-act="endSpeak">Terminer et analyser</button>${s.L === "C" || s.L === "E" ? `<span class="muted small">Arrêt automatique à la fin du temps.</span>` : ""}</div></div>`;
+  if (s.phase === "done") body = feedbackHTML(s, P);
+  const lastOne = s.i + 1 >= s.queue.length;
+  return `<main class="wrap run" style="max-width:980px">
+   ${s.queue.length > 1 ? `<div class="meter">${s.queue.map((x, i) => `<i class="${i <= s.i ? "d" : ""}"></i>`).join("")}</div>` : ""}
+   <div class="bar"><span class="chip" style="--c:${LV[P.l].color}">Question niveau ${P.l}</span>${s.queue.length > 1 ? `<span class="muted">${["Échauffement", "Question principale", "Question principale", "Question de sondage"][s.i] || ""} · ${s.i + 1} sur ${s.queue.length}</span>` : ""}</div>
+   <section class="card prompt"><p class="kind">${esc(P.th)}</p><h2>${esc(P.q)}</h2>
+    <div class="row"><button class="ghost" data-act="tts">Écouter la question</button>${s.showEn ? `<span class="muted">${esc(P.en)}</span>` : `<button class="ghost" data-act="en">Voir en anglais</button>`}</div>
+    ${s.L !== "E" || s.phase === "done" ? `<p class="small muted" style="margin:12px 0 0">À intégrer : ${needs}</p>` : ""}
+    ${showPh ? `<ul class="phr">${P.ph.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+   </section>
+   ${body}
+   ${s.phase === "done" ? `<div class="go"><button class="ghost" data-act="retry">Réessayer cette question</button>${lastOne ? `<button class="btn lv" data-act="${s.queue.length > 1 ? "simEnd" : "oral"}">${s.queue.length > 1 ? "Bilan de la simulation" : "Autres questions"}</button>` : `<button class="btn lv" data-act="nextO">Question suivante</button>`}</div>` : ""}
+  </main>`;
+};
+
+const NEEDL = {present: "présent", passe: "passé composé", imparfait: "imparfait", futur: "futur", conditionnel: "conditionnel", subjonctif: "subjonctif", hypothese: "hypothèse avec si"};
+const TIPS = {
+  present: "Répondez au présent avec des phrases complètes (je travaille, nous préparons).",
+  passe: "Racontez au moins une action terminée au passé composé (j'ai préparé, nous avons décidé).",
+  imparfait: "Décrivez le contexte ou les habitudes à l'imparfait (c'était, il y avait, nous devions).",
+  futur: "Parlez de l'avenir au futur (je ferai, nous lancerons) ou au futur proche (je vais suivre).",
+  conditionnel: "Proposez et nuancez au conditionnel (je proposerais, il faudrait, cela permettrait).",
+  subjonctif: "Ajoutez une structure au subjonctif (il faut que..., bien que..., pour que..., il est essentiel que...).",
+  hypothese: "Formulez une hypothèse : si + imparfait, puis conditionnel (si j'étais..., je ferais...)."
+};
+const IMPX = new Set(["mais", "jamais", "français", "anglais", "fait", "frais", "désormais", "palais", "biais", "souhait", "lait", "parfait", "mauvais", "relais", "japonais", "irlandais", "écossais", "portugais", "sait", "plaît", "trait", "portrait", "extrait", "retrait", "attrait", "abstrait", "vrais", "ait", "aient"]);
+const SUBJ = ["il faut que", "il faudrait que", "bien que", "pour que", "afin que", "à moins que", "avant que", "quoique", "souhaite que", "important que", "essentiel que", "importe que", "importerait que", "se peut que", "se pourrait que", "doute que", "possible que", "sans que", "jusqu'à ce que", "faut-il que", "faudrait-il que", "nécessaire que", "veux que", "aimerais que", "voudrais que", "souhaiterais que"];
+const reW = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function analyze(text, P) {
+  const t = " " + text.toLowerCase().replace(/[’`]/g, "'") + " ";
+  const toks = t.match(new RegExp(`[${W}]+`, "g")) || [];
+  const words = (text.match(new RegExp(`[${W}0-9'-]+`, "gi")) || []).length;
+  const B = `(?=[^${W}])`;
+  const f = {
+    present: words >= 5,
+    passe: new RegExp(`(^|[^${W}])(ai|as|a|avons|avez|ont|suis|es|est|sommes|êtes|sont)\\s+((pas|jamais|déjà|bien|beaucoup|souvent|toujours|enfin|ensuite|aussi)\\s+)?[${W}]+(é|ée|és|ées|i|is|it|u|us|ert|erts|ait|ois|int)${B}`).test(t),
+    imparfait: toks.some(w => w.length >= 4 && /(ais|ait|aient)$/.test(w) && !/r(ais|ait|aient)$/.test(w) && !IMPX.has(w)),
+    futur: toks.some(w => w.length >= 4 && /(e|i|d|v|u|r|o)r(ai|as|a|ons|ez|ont)$/.test(w) && !["vrai", "durant"].includes(w)) || new RegExp(`(^|[^${W}])(vais|vas|va|allons|allez|vont)\\s+[${W}]+(er|ir|re|oir)${B}`).test(t),
+    conditionnel: toks.some(w => w.length >= 5 && /r(ais|ait|ions|iez|aient)$/.test(w) && !IMPX.has(w)),
+    subjonctif: SUBJ.some(x => t.includes(x)) || new RegExp(`qu(e\\s+|')([${W}]+\\s+)?(sois|soit|soient|soyons|soyez|aie|aies|ayons|ayez|fasse|fassent|fassions|fassiez|puisse|puissent|puissions|puissiez|aille|aillent|sache|sachent|veuille|prenne|prennent|vienne|viennent|doive|doivent)${B}`).test(t),
+    hypothese: new RegExp(`(^|[^${W}])si\\s+([^\\s]+\\s+){0,4}?[${W}']*(ais|ait|aient|ions|iez)${B}`).test(t)
+  };
+  const conn = {};
+  for (const l of ORD) conn[l] = D.CONN[l].filter(c => new RegExp(`(^|[^${W}'])${reW(c)}${B}`).test(t));
+  const r = rank(P.l), rich = ORD.slice(r).reduce((n, l) => n + conn[l].length, 0);
+  const cTarget = {A: 2, B: 2, C: 3, E: 2}[P.l];
+  const angl = D.ANGL.filter(([re]) => new RegExp(re, "i").test(t));
+  const met = P.need.filter(n => f[n]);
+  const target = LV[P.l].words;
+  const score = words ? Math.round(Math.min(1, words / target) * 30 + met.length / P.need.length * 40 + Math.min(1, rich / cTarget) * 20 + Math.max(0, 10 - 5 * angl.length)) : 0;
+  const suggest = shuf(D.CONN[P.l].filter(c => !conn[P.l].includes(c))).slice(0, 4);
+  return {words, target, f, met, conn, rich, cTarget, angl, score, suggest};
+}
+function feedbackHTML(s, P) {
+  const a = s.fb;
+  if (!a.words) return `<section class="card" style="margin-top:16px"><h2>Aucune transcription</h2><p>Le micro n'a rien capté et rien n'a été tapé. Si vous avez parlé à voix haute sans dictée, comparez-vous à la réponse modèle ci-dessous, ou tapez les grandes lignes de ce que vous avez dit et relancez l'analyse.</p><button class="btn" data-act="reanalyze">Analyser le texte tapé</button>${modelHTML(P, true)}</section>`;
+  const chk = P.need.map(n => `<li><b class="${a.f[n] ? "y" : "n"}">${a.f[n] ? "✓" : "✗"}</b><span><strong>${NEEDL[n]}</strong>${a.f[n] ? " détecté." : " : " + TIPS[n]}</span></li>`).join("");
+  const connT = ORD.flatMap(l => a.conn[l].map(c => `<span class="l${l}">${esc(c)}</span>`)).join("");
+  const ai = SAMPLE ? aiHTML(s) : "";
+  return `<section class="card" style="margin-top:16px">
+   <div class="row" style="justify-content:space-between"><div><p class="kind">Indice de préparation (indicatif)</p><div class="big">${a.score}<span class="muted" style="font-size:24px">/100</span></div></div>
+   <div style="flex:1;min-width:200px"><p class="small muted" style="margin:0">Longueur : ${a.words} mots sur environ ${a.target} visés</p><div class="prog"><i style="width:${Math.min(100, a.words / a.target * 100)}%"></i></div></div></div>
+   <div class="fb">
+    <div><h3>Structures attendues</h3><ul class="chk">${chk}</ul></div>
+    <div><h3>Connecteurs</h3>${connT ? `<div class="tags">${connT}</div>` : `<p class="muted">Aucun connecteur repéré.</p>`}
+     <p class="small" style="margin-top:10px">${a.rich >= a.cTarget ? "Bonne variété pour ce niveau." : "Ajoutez des connecteurs de niveau " + P.l + ", par exemple :"}</p>${a.rich >= a.cTarget ? "" : `<div class="tags">${a.suggest.map(c => `<span class="l${P.l}">${esc(c)}</span>`).join("")}</div>`}</div>
+    <div><h3>Anglicismes</h3>${a.angl.length ? `<ul class="chk">${a.angl.map(([re, fix]) => `<li><b class="n">!</b><span>Dites plutôt : ${esc(fix)}</span></li>`).join("")}</ul>` : `<p class="muted">Aucun anglicisme courant repéré.</p>`}</div>
+   </div>
+   <p class="small muted" style="margin-top:14px">Analyse automatique basée sur la transcription : elle repère des formes, pas la prononciation ni l'aisance. Écoutez-vous ou faites-vous écouter pour juger le reste.</p>
+   ${ai}
+   ${modelHTML(P, LV[s.L].feedback)}
+  </section>`;
+}
+function modelHTML(P, open) {
+  return `<details class="model" style="margin-top:14px"${open ? " open" : ""}><summary>Réponse modèle (niveau ${P.l})</summary><p style="margin-top:8px">${esc(P.m)}</p></details>`;
+}
+function aiHTML(s) {
+  const a = s.ai;
+  if (!a) return `<div class="card ai" style="margin-top:16px"><h3>Évaluation détaillée par Claude</h3><p class="small">Claude lit votre transcription, estime le niveau et propose des corrections précises et une version améliorée.</p><button class="btn" data-act="ai">Obtenir l'évaluation</button></div>`;
+  if (a.st === "load") return `<div class="card ai" style="margin-top:16px"><h3>Évaluation en cours…</h3><p class="muted">Quelques secondes.</p></div>`;
+  if (a.st === "err") return `<div class="card ai" style="margin-top:16px"><p class="note">${esc(a.msg)}</p><button class="ghost" data-act="ai">Réessayer</button></div>`;
+  const d = a.d || {};
+  const lv = ORD.includes(d.niveau) ? d.niveau : null;
+  return `<div class="card ai" style="margin-top:16px"><div class="row"><h3 style="margin:0">Évaluation par Claude</h3>${lv ? `<span class="chip" style="--c:${LV[lv].color}">Niveau estimé ${lv}</span>` : `<span class="chip" style="--c:#aab4e0">Sous le niveau A</span>`}</div>
+   <p style="margin-top:10px">${esc(d.resume)}</p>
+   ${Array.isArray(d.forces) && d.forces.length ? `<h3>Forces</h3><ul>${d.forces.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+   ${Array.isArray(d.corrections) && d.corrections.length ? `<h3>Corrections</h3><div class="rev">${d.corrections.map(c => `<div class="rv bad"><p style="margin:0"><s>${esc(c.dit)}</s> → <b>${esc(c.mieux)}</b></p><p class="small muted" style="margin:4px 0 0">${esc(c.pourquoi)}</p></div>`).join("")}</div>` : ""}
+   ${d.pour_atteindre ? `<h3 style="margin-top:14px">Pour atteindre le niveau ${s.L}</h3><p>${esc(d.pour_atteindre)}</p>` : ""}
+   ${d.version_amelioree ? `<details class="model"><summary>Votre réponse, améliorée</summary><p>${esc(d.version_amelioree)}</p></details>` : ""}</div>`;
+}
+async function askAI() {
+  const s = S.sess, P = oralP(s.queue[s.i]);
+  if (!SAMPLE) return;
+  s.ai = {st: "load"}; render();
+  const prompt = `Tu es évaluateur de l'Évaluation de langue seconde (ELS), compétence orale, de la fonction publique fédérale du Canada.
+Niveaux : A = phrases simples sur des sujets concrets et familiers, au présent. B = décrire, raconter au passé, parler de projets futurs de façon suivie, sur des sujets concrets. C = défendre une opinion, formuler des hypothèses, nuancer, traiter de sujets abstraits ou délicats, avec une grammaire complexe (subjonctif, conditionnel) et peu d'erreurs. E = maîtrise quasi native, nuance, précision et aisance remarquables.
+Niveau visé par la personne : ${s.L}. Niveau de la question : ${P.l}.
+Question posée : « ${P.q} »
+Transcription de la réponse (issue de la dictée ou tapée; ignore la ponctuation et les petites erreurs de reconnaissance vocale; ne juge pas la prononciation) :
+"""${s.text.slice(0, 4000)}"""
+Réponds uniquement par un objet JSON valide, sans texte autour :
+{"niveau":"X, A, B, C ou E","resume":"deux phrases en français simple sur la performance","forces":["2 ou 3 points forts"],"corrections":[{"dit":"extrait exact fautif","mieux":"version correcte","pourquoi":"brève explication en anglais"}],"pour_atteindre":"un conseil concret pour atteindre le niveau ${s.L}","version_amelioree":"la même réponse réécrite au niveau ${s.L}, 80 à 180 mots"}
+Donne au plus 6 corrections, les plus importantes d'abord.`;
+  try {
+    const r = await SAMPLE(prompt, {modelTier: "default"});
+    const m = String(r.text || "").match(/\{[\s\S]*\}/);
+    s.ai = {st: "ok", d: JSON.parse(m ? m[0] : r.text)};
+  } catch (e) {
+    const c = e && e.code;
+    s.ai = {st: "err", msg: c === "rate_limited" ? "Limite d'utilisation atteinte : réessayez plus tard." : c === "not_granted" ? "Accès refusé : l'évaluation par Claude n'est pas disponible." : "L'évaluation n'a pas pu être obtenue."};
+    if (c === "not_granted") SAMPLE = null;
+  }
+  if (S.sess === s && S.view === "speak") render();
+}
+
+/* ---------- microphone ---------- */
+let DICT = null, SAMPLE = null, rec = null, micOn = false;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micAvail = () => !!(DICT || SR);
+function note(m) { const n = $("#micnote"); if (n) n.textContent = m; }
+function setMic(on) { micOn = on; const b = $("#mic"); if (b) { b.classList.toggle("on", on); b.textContent = on ? "Arrêter le micro" : "Dicter au micro"; } }
+function addText(t) {
+  const s = S.sess; if (!s || !t || !t.trim()) return;
+  s.text = (s.text || "").replace(/\s+$/, "") + (s.text ? " " : "") + t.trim();
+  const a = $("#ans"); if (a) a.value = s.text;
+  const p = $("#partial"); if (p) p.textContent = "";
+}
+function micStart() {
+  if (micOn) return;
+  if (DICT) { setMic(true); DICT.start().catch(e => { setMic(false); note(e && e.code === "not_granted" ? "Micro refusé : tapez votre réponse." : "Micro indisponible : tapez votre réponse."); }); return; }
+  if (!SR) return;
+  try {
+    rec = new SR(); rec.lang = "fr-CA"; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = e => { let part = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) addText(r[0].transcript); else part += r[0].transcript; } const p = $("#partial"); if (p) p.textContent = part; };
+    rec.onerror = e => { if (/not-allowed|service-not-allowed|audio-capture/.test(e.error)) note("Micro indisponible ici : parlez, puis tapez votre réponse."); };
+    rec.onend = () => { rec = null; setMic(false); };
+    rec.start(); setMic(true);
+  } catch (e) { setMic(false); note("Micro indisponible : tapez votre réponse."); }
+}
+function micStop() {
+  if (DICT && micOn) DICT.stop().catch(() => {});
+  if (rec) { try { rec.stop(); } catch (e) {} }
+  setMic(false);
+}
+function endSpeak() {
+  const s = S.sess; micStop();
+  const a = $("#ans"); if (a) s.text = a.value;
+  const P = oralP(s.queue[s.i]);
+  s.phase = "done"; s.fb = analyze(s.text, P);
+  if (s.fb.words) { s.scores.push({q: P.q, l: P.l, score: s.fb.score}); store.hist.push({skill: "oral", L: s.L, k: s.fb.score, n: 100, est: null, d: Date.now()}); store.hist = store.hist.slice(-60); save(); }
+  render(); window.scrollTo(0, 0);
+}
+
+/* ---------- results ---------- */
+function finish() {
+  const s = S.sess; micStop();
+  const by = {};
+  s.answers.forEach(a => { const b = by[a.lvl] = by[a.lvl] || {n: 0, k: 0}; b.n++; if (a.ok) b.k++; });
+  let est = null;
+  for (const l of ORD) { const b = by[l]; if (!b) continue; const acc = b.k / b.n; if (acc >= 0.7) est = l; else if (acc < 0.5) break; }
+  const tested = ORD.filter(l => by[l]);
+  const estLabel = est || (tested.length ? "sous " + tested[0] : "");
+  const k = s.answers.filter(a => a.ok).length, n = s.answers.length;
+  const weak = {};
+  s.answers.filter(a => !a.ok && a.t).forEach(a => weak[a.t] = (weak[a.t] || 0) + 1);
+  S.res = {skill: s.skill, L: s.L, k, n, est, estLabel, by, ans: s.answers, secs: Math.round((Date.now() - s.t0) / 1000), weak};
+  store.hist.push({skill: s.skill, L: s.L, k, n, est: estLabel, d: Date.now()}); store.hist = store.hist.slice(-60); save();
+  S.sess = null; go("result");
+}
+V.result = () => {
+  const r = S.res;
+  if (r.skill === "oral") {
+    const avg = r.items.length ? Math.round(r.items.reduce((a, x) => a + x.score, 0) / r.items.length) : 0;
+    return `<main class="wrap run"><h1>Bilan de la simulation</h1><div class="res"><section class="card"><p class="kind">Indice moyen (indicatif)</p><div class="big">${avg}<span class="muted" style="font-size:24px">/100</span></div><p>${avg >= 75 ? "Réponses complètes et structurées pour ce niveau. Continuez avec la simulation suivante." : avg >= 50 ? "Base solide. Visez des réponses plus longues et les structures attendues à chaque question." : "Allongez vos réponses et intégrez les temps et connecteurs demandés."}</p><div class="go" style="justify-content:flex-start"><button class="btn lv" data-act="sim">Nouvelle simulation</button><button class="ghost" data-act="home">Accueil</button></div></section>
+     <section><h2>Questions</h2><div class="rev">${r.items.map(x => `<div class="rv${x.score < 50 ? " bad" : ""}"><span class="chip" style="--c:${LV[x.l].color}">${x.l}</span> <b>${x.score}/100</b><p style="margin:6px 0 0">${esc(x.q)}</p></div>`).join("") || `<p class="muted">Aucune réponse analysée.</p>`}</div></section></div></main>`;
+  }
+  const pct = r.n ? Math.round(r.k / r.n * 100) : 0;
+  const reached = r.est && rank(r.est) >= rank(r.L);
+  const msg = reached ? `Objectif ${r.L} : en bonne voie.${rank(r.est) > rank(r.L) ? " Vous pourriez viser plus haut." : ""}` : `Pas encore ${r.L} : continuez à vous entraîner.`;
+  const lvRows = ORD.filter(l => r.by[l]).map(l => { const b = r.by[l], p = Math.round(b.k / b.n * 100); return `<div class="lvrow" style="--c:${LV[l].color}"><b>${l}</b><div class="hbar" style="--c:${LV[l].color}"><i style="width:${p}%"></i></div><span>${b.k}/${b.n}</span></div>`; }).join("");
+  const weak = Object.entries(r.weak).sort((a, b) => b[1] - a[1]);
+  const showWhy = r.skill !== "listen";
+  return `<main class="wrap run">
+   <p class="kind">${SKN[r.skill]} · niveau visé ${r.L} · ${fmt(r.secs)}</p>
+   <h1>${esc(msg)}</h1>
+   <div class="res">
+    <section class="card"><div class="row" style="justify-content:space-between"><div><p class="kind">Score</p><div class="big">${pct}<span class="muted" style="font-size:24px">%</span></div><p class="muted">${r.k} bonnes réponses sur ${r.n}</p></div>
+     <div><p class="kind">Niveau estimé</p><span class="chip" style="--c:${r.est ? LV[r.est].color : "#aab4e0"};font-size:22px;padding:8px 18px">${esc(r.estLabel || "?")}</span></div></div>
+     <h3 style="margin-top:18px">Réussite par niveau de question</h3>${lvRows}
+     <p class="small muted">L'estimation retient le plus haut niveau réussi à 70 % ou plus. Indicatif seulement.</p>
+     ${weak.length ? `<h3 style="margin-top:16px">À revoir</h3><div class="tags">${weak.map(([t, c]) => `<span>${esc(t)}${c > 1 ? " ×" + c : ""}</span>`).join("")}</div>` : ""}
+     <div class="go" style="justify-content:flex-start"><button class="btn lv" data-act="${{read: "startRead", write: "startWrite", listen: "startListen"}[r.skill]}">Nouvelle séance</button><button class="ghost" data-act="home">Accueil</button></div>
+    </section>
+    <section><h2>Corrigé</h2><div class="rev">${r.ans.map((a, i) => `<div class="rv${a.ok ? "" : " bad"}"><p class="small muted" style="margin:0">${i + 1} · niveau ${a.lvl}${a.ctx && r.skill === "read" ? " · " + esc(a.ctx) : ""}${a.t ? " · " + esc(a.t) : ""}</p><p style="margin:4px 0;font-weight:700">${esc(a.q)}</p><p style="margin:0">${a.ok ? `<span class="y">✓</span> ${esc(a.right)}` : `<span class="n">✗</span> <s>${esc(a.pick)}</s> → <b>${esc(a.right)}</b>`}</p>${showWhy && a.w ? `<p class="small muted" style="margin:6px 0 0">${esc(a.w)}</p>` : ""}</div>`).join("")}</div></section>
+   </div></main>`;
+};
+
+/* ---------- actions ---------- */
+const ACT = {
+  home: () => { micStop(); try { speechSynthesis.cancel(); } catch (e) {} S.sess = null; go("home"); },
+  lvl: v => { store.level = v; save(); render(); },
+  startRead, startWrite, startListen,
+  oral: () => { micStop(); S.sess = null; go("oral"); },
+  sim: () => startOral(simQueue()),
+  one: v => startOral([v]),
+  pickR: v => { const [q, o] = v.split(":").map(Number); S.sess.picks[q] = o; render(); },
+  hintR: v => { const s = S.sess, q = +v, p = passage(s.pid); const el = s.elim[q] = s.elim[q] || []; const wrong = shuf([1, 2, 3].filter(i => i < p.q[q].o.length && !el.includes(i) && s.picks[q] !== i)); if (!wrong.length) return; el.push(wrong[0]); s.hints--; render(); },
+  checkR, nextR,
+  pickW: v => { S.sess.pick = +v; render(); },
+  hintW: () => { const s = S.sess, it = D.WRITE[s.idx], right = it.k === "error" ? it.a : 0; const wrong = shuf([0, 1, 2, 3].filter(i => i !== right && s.pick !== i)); s.elim.push(wrong[0]); s.hintOn = true; s.hints--; render(); },
+  checkW, nextW,
+  play: () => { const s = S.sess, it = D.LISTEN[s.items[s.i]]; const ok = say(it.x, LV[s.L].rate); s.plays++; if (!ok) s.noVoice = true; render(); },
+  showText: () => { S.sess.showText = true; render(); },
+  pickL: v => { const [q, o] = v.split(":").map(Number); S.sess.picks[q] = o; render(); },
+  checkL, nextL,
+  tts: () => { const s = S.sess, P = oralP(s.queue[s.i]); if (!say(P.q, LV[s.L].rate)) { s.showEn = true; render(); } },
+  en: () => { S.sess.showEn = true; render(); },
+  prep: () => { const s = S.sess; s.phase = "prep"; s.pt0 = Date.now(); render(); },
+  speakNow: () => { const s = S.sess; const n = $("#notes"); if (n) s.notes = n.value; micStart(); s.phase = "speak"; s.pt0 = Date.now(); s.auto = false; render(); },
+  mic: () => { micOn ? micStop() : micStart(); },
+  endSpeak,
+  reanalyze: () => { const s = S.sess; s.phase = "speak"; s.pt0 = Date.now() - LV[s.L].speak * 1000; s.auto = true; render(); },
+  ai: () => askAI(),
+  retry: () => { loadOral(); render(); window.scrollTo(0, 0); },
+  nextO: () => { S.sess.i++; loadOral(); render(); window.scrollTo(0, 0); },
+  simEnd: () => { const s = S.sess; S.res = {skill: "oral", L: s.L, items: s.scores}; S.sess = null; go("result"); }
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (!b || b.disabled) return;
+  const f = ACT[b.dataset.act];
+  if (f) f(b.dataset.v, b);
+});
+document.addEventListener("input", e => {
+  const k = e.target.dataset && e.target.dataset.f;
+  if (k && S.sess) S.sess[k] = e.target.value;
+});
+
+/* ---------- timers ---------- */
+function tick() {
+  const s = S.sess; if (!s) return;
+  if (S.view === "read" || S.view === "write") {
+    const el = $("#clock"); if (!el) return;
+    const lim = (s.skill === "read" ? LV[s.L].readMin : LV[s.L].writeMin) * 60, e = (Date.now() - s.t0) / 1000;
+    if (!lim) { el.textContent = fmt(e); return; }
+    const r = lim - e;
+    if (r < 0 && LV[s.L].strict) { if (s.skill === "read") { const p = passage(s.pid); p.q.forEach((q, qi) => { s.answers.push({lvl: p.l, ok: s.picks[qi] === 0, q: q.q, ctx: p.t, pick: q.o[s.picks[qi]] ?? "(sans réponse)", right: q.o[0], w: q.w}); }); } return finish(); }
+    el.textContent = (r < 0 ? "+" : "") + fmt(Math.abs(r));
+    el.classList.toggle("over", r < 0); el.classList.toggle("low", r >= 0 && r < 60);
+  }
+  if (S.view === "speak" && (s.phase === "prep" || s.phase === "speak")) {
+    const dur = s.phase === "prep" ? LV[s.L].prep : LV[s.L].speak, e = (Date.now() - s.pt0) / 1000, r = dur - e;
+    const el = $("#ptime"), bar = $("#pbar");
+    if (el) { el.textContent = (r < 0 ? "+" : "") + fmt(Math.abs(r)); el.style.color = r < 0 ? "var(--bad)" : ""; }
+    if (bar) bar.style.width = Math.min(100, e / dur * 100) + "%";
+    if (r <= 0 && s.phase === "prep" && !s.prepDone) { s.prepDone = true; const n = $("#prepnote"); if (n) n.hidden = false; }
+    if (r <= 0 && s.phase === "speak" && !s.auto && (s.L === "C" || s.L === "E")) { s.auto = true; endSpeak(); }
+  }
+}
+
+/* ---------- boot ---------- */
+const hot = window.claude && window.claude.hot;
+function start(d) {
+  if (d && d.S && d.S.view && V[d.S.view] && (d.S.view === "home" || d.S.view === "oral" || d.S.sess || d.S.res)) S = d.S;
+  if (S.view === "speak" && S.sess && S.sess.phase === "speak") micOn = false;
+  render(); setInterval(tick, 500);
+}
+if (hot) { hot.snapshot(() => ({S: JSON.parse(JSON.stringify(S))})); hot.ready(start); } else start({});
+if (window.claude && window.claude.use) {
+  window.claude.use("dictation").then(d => { if (!d) return; DICT = d; d.onFinal(({text}) => addText(text)); d.onPartial(({text}) => { const p = $("#partial"); if (p) p.textContent = text; }); d.onState(({state}) => setMic(state === "listening")); if (S.view === "speak" && S.sess && S.sess.phase === "speak" && !$("#mic")) render(); }).catch(() => {});
+  window.claude.use("sample").then(f => { if (!f) return; SAMPLE = f; if (S.view === "speak" && S.sess && S.sess.phase === "done") render(); }).catch(() => {});
+}
+}
+</script>
+</body>
+</html>
