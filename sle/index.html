@@ -156,12 +156,18 @@ details.model summary{cursor:pointer;font-weight:700;min-height:40px;display:fle
 .lc .btn{margin-top:auto;align-self:flex-start}
 .best{font-size:13px;font-weight:700;color:var(--lv)}
 @media(max-width:480px){.top .chip{display:none}.brand{font-size:16px}}
+.chat{display:grid;gap:10px}
+.bub{max-width:min(85%,640px);padding:12px 16px;border-radius:16px 16px 16px 4px;background:var(--p)}
+.bub small{color:var(--mute);font-weight:700;font-size:13px}
+.bub.me{margin-left:auto;border-radius:16px 16px 4px 16px;background:color-mix(in srgb,var(--lv) 16%,var(--p))}
+#curq{border:2px solid var(--lv)}
 </style>
 </head>
 <body data-l="B">
 <div id="app"><p style="padding:40px">Chargement de l'application…</p></div>
 <script src="data.js"></script>
 <script src="data-b.js"></script>
+<script src="data-more.js"></script>
 <script>
 {
 const D = window.SLE_DATA, LV = D.LEVELS, ORD = ["A", "B", "C", "E"];
@@ -183,7 +189,7 @@ const two = a => Array.isArray(a) ? (store.lang === "en" ? a[1] : a[0]) : a;
 let S = {view: "home", sess: null, res: null, ofilt: "all"};
 
 const SUB = {A: ["Débutant fonctionnel", "Functional beginner"], B: ["Intermédiaire", "Intermediate"], C: ["Avancé", "Advanced"], E: ["Exemption", "Exemption"]};
-const SKN = {read: ["Compréhension de l'écrit", "Reading"], write: ["Expression écrite", "Writing"], oral: ["Expression orale", "Speaking"], listen: ["Compréhension orale", "Listening"], lesson: ["Entraînement B", "B training"]};
+const SKN = {read: ["Compréhension de l'écrit", "Reading"], write: ["Expression écrite", "Writing"], oral: ["Expression orale", "Speaking"], listen: ["Compréhension orale", "Listening"], lesson: ["Entraînement B", "B training"], interview: ["Entrevue orale", "Oral interview"]};
 const SKEN = {
   read: {A: "Understand short, simple texts on familiar topics: notices, emails, instructions.", B: "Grasp the main points of factual texts and tell main ideas from details.", C: "Understand complex texts, their nuances, opinions and what is implied.", E: "Read formal style with ease: subtle inferences, idioms, irony."},
   write: {A: "Simple sentences: articles, present tense, passé composé with avoir, basic agreement.", B: "Short factual texts: past tenses, future, y and en, agreement with être.", C: "Nuanced explanations: subjunctive, hypotheses, past participles, formal register.", E: "Fine points: rare agreements, anglicisms, formal and normative usage."},
@@ -215,12 +221,31 @@ function top() {
   const lang = `<div class="lang" role="group" aria-label="${t("Langue de l'interface", "Interface language")}"><button class="${store.lang === "fr" ? "on" : ""}" data-act="lang" data-v="fr" aria-pressed="${store.lang === "fr"}">FR</button><button class="${store.lang === "en" ? "on" : ""}" data-act="lang" data-v="en" aria-pressed="${store.lang === "en"}">EN</button></div>`;
   return `<header class="top"><div class="wrap"><button class="brand" data-act="home" aria-label="${t("Accueil", "Home")}"><i></i>Objectif ELS</button><span class="sp"></span>${inSess ? `<span class="chip">${t("Niveau visé", "Target")} ${store.level}</span>` : ""}${lang}${inSess ? `<button class="ghost" data-act="home">${S.view === "result" ? t("Accueil", "Home") : t("Quitter", "Quit")}</button>` : ""}</div></header>`;
 }
+function focusKey(a) {
+  if (!a || a === document.body || !a.closest || !a.closest("#app")) return null;
+  if (a.id) return "#" + a.id;
+  if (a.dataset && a.dataset.act) return `[data-act="${a.dataset.act}"]` + (a.dataset.v != null ? `[data-v="${CSS.escape(a.dataset.v)}"]` : "");
+  return null;
+}
+// Redraw the view. Keeps keyboard focus on the same control when it still exists;
+// otherwise moves it to the main action, so keyboard and screen-reader users never land back at the top.
 function render() {
+  const key = focusKey(document.activeElement);
   document.body.dataset.l = store.level;
   document.documentElement.lang = store.lang;
   $("#app").innerHTML = top() + (V[S.view] || V.home)();
+  if (!key) return;
+  let el = $(key);
+  if (!el || el.disabled) el = $("#app .go .btn:not([disabled])") || $("#app .why") || $("#app main h1, #app main h2");
+  if (el) { if (!el.matches("button,a,input,textarea,select")) el.setAttribute("tabindex", "-1"); el.focus({preventScroll: true}); }
 }
-function go(v) { S.view = v; render(); window.scrollTo(0, 0); }
+// New screen or new question: redraw, scroll up, and put focus on the first heading.
+function fresh() {
+  render(); window.scrollTo(0, 0);
+  const h = $("#app main h1, #app main h2, #app main legend, #app main .stem");
+  if (h) { h.setAttribute("tabindex", "-1"); h.focus({preventScroll: true}); }
+}
+function go(v) { S.view = v; fresh(); }
 const V = {};
 
 V.home = () => {
@@ -243,7 +268,7 @@ V.home = () => {
   <section class="wrap"><div class="skills">
     ${card("read", `<button class="btn lv" data-act="startRead">${t("Commencer la lecture", "Start reading")}</button>`)}
     ${card("write", `<button class="btn lv" data-act="startWrite">${t("Commencer l'écriture", "Start writing")}</button>`)}
-    ${card("oral", `<button class="btn lv" data-act="oral">${t("Parler", "Speak")}</button><button class="btn" data-act="startListen">${t("Écouter", "Listen")}</button><button class="btn${L === "B" ? " lv" : ""}" data-act="btrain" style="flex-basis:100%">${t("Entraînement oral niveau B", "Level B oral training")}</button>`)}
+    ${card("oral", `<button class="btn lv" data-act="oral">${t("Parler", "Speak")}</button><button class="btn" data-act="startListen">${t("Écouter", "Listen")}</button><button class="btn" data-act="interview">${t("Entrevue", "Interview")}</button><button class="btn${L === "B" ? " lv" : ""}" data-act="btrain" style="flex-basis:100%">${t("Entraînement oral niveau B", "Level B oral training")}</button>`)}
   </div></section>
   <section class="band"><div class="wrap">
     <h2>${t("Votre progression", "Your progress")}</h2>
@@ -303,7 +328,7 @@ function nextR() {
   if (acc >= 0.75) r = Math.min(hi, r + 1); else if (acc < 0.5) r = Math.max(lo, r - 1);
   const np = pickPassage(ORD[r], s.used);
   if (!np) return finish();
-  loadPassage(s, np); render(); window.scrollTo(0, 0);
+  loadPassage(s, np); fresh();
 }
 
 /* ---------- writing ---------- */
@@ -352,7 +377,7 @@ function checkW() {
   else { s.up = 0; s.down++; if ((rank(s.cur) > rank(s.L) || s.down >= 2) && rank(s.cur) > lo) { s.cur = ORD[rank(s.cur) - 1]; s.down = 0; } }
   if (LV[s.L].feedback) { s.checked = true; render(); } else nextW();
 }
-function nextW() { const s = S.sess; s.n++; if (s.n >= s.total || !loadWrite(s)) return finish(); render(); window.scrollTo(0, 0); }
+function nextW() { const s = S.sess; s.n++; if (s.n >= s.total || !loadWrite(s)) return finish(); fresh(); }
 
 /* ---------- speech out ---------- */
 let VOICES = [];
@@ -407,7 +432,7 @@ function checkL() {
   it.q.forEach((q, qi) => s.answers.push({lvl: it.l, ok: s.picks[qi] === 0, q: q.q, ctx: it.x, pick: q.o[s.picks[qi]], right: q.o[0], w: "Transcription : " + it.x}));
   if (LV[s.L].feedback) { s.checked = true; render(); } else nextL();
 }
-function nextL() { const s = S.sess; s.i++; if (s.i >= s.items.length) return finish(); loadListen(s); render(); window.scrollTo(0, 0); }
+function nextL() { const s = S.sess; s.i++; if (s.i >= s.items.length) return finish(); loadListen(s); fresh(); }
 
 /* ---------- B training ---------- */
 const typeCount = ty => D.ORAL.filter(p => p.ty === ty);
@@ -431,7 +456,7 @@ V.btrain = () => {
      <li><b class="y">✓</b><span>${t("Un vocabulaire de travail précis, des détails concrets et des exemples.", "Precise work vocabulary, concrete details and examples.")}</span></li>
      <li><b class="n">✗</b><span>${t("Les erreurs ne doivent pas nuire à la compréhension. Opinions abstraites et hypothèses complexes : c'est le niveau C.", "Errors must not get in the way of understanding. Abstract opinions and complex hypotheses belong to level C.")}</span></li>
     </ul>
-    <div class="row" style="margin-top:14px"><button class="btn lv" data-act="simB">${t("Simulation B (4 questions)", "Level B simulation (4 questions)")}</button><button class="ghost" data-act="oralB">${t("Toutes les questions B", "All level B questions")}</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn lv" data-act="simB">${t("Simulation B (4 questions)", "Level B simulation (4 questions)")}</button><button class="btn" data-act="interviewB">${t("Entrevue B avec relances", "Level B interview with follow-ups")}</button><button class="ghost" data-act="oralB">${t("Toutes les questions B", "All level B questions")}</button></div>
    </section>
    <div class="grid">${cards}</div></main>`;
 };
@@ -444,7 +469,7 @@ V.lesson = () => {
     const pick = s.picks[qi], done = pick !== undefined;
     const opts = s.perm[qi].map((oi, k) => `<button class="opt ${done ? (oi === 0 ? "ok" : (pick === oi ? "no" : "")) : ""}" data-act="pickD" data-v="${qi}:${oi}"${done ? " disabled" : ""}><em>${LET[k]}</em><span>${esc(d.o[oi])}</span></button>`).join("");
     const q = done ? esc(d.q).replace("___", `<span class="blank">${esc(d.o[0])}</span>`) : esc(d.q).replace("___", `<span class="blank">&nbsp;</span>`);
-    return `<fieldset class="q"><legend lang="fr">${qi + 1}. ${q}</legend><div class="opts" lang="fr">${opts}</div>${done ? `<div class="why${pick === 0 ? "" : " bad"}">${pick === 0 ? t("Exact. ", "Correct. ") : ""}${esc(store.lang === "en" ? d.w[0] : d.w[1])}</div>` : ""}</fieldset>`;
+    return `<fieldset class="q"><legend lang="fr">${qi + 1}. ${q}</legend><div class="opts" lang="fr">${opts}</div>${done ? `<div class="why${pick === 0 ? "" : " bad"}">${pick === 0 ? t("Exact. ", "Correct. ") : ""}${esc(two(d.w))}</div>` : ""}</fieldset>`;
   }).join("");
   const nDone = Object.keys(s.picks).length, sc = b.drill.filter((d, i) => s.picks[i] === 0).length;
   const ps = typeCount(b.id);
@@ -478,6 +503,11 @@ V.oral = () => {
   return `<main class="wrap run">
    <h1>${t("Expression orale, niveau", "Speaking, level")} ${L}</h1>
    <p class="lead">${skd("oral", L)}</p>
+   <section class="card ai" style="margin:20px 0">
+    <h2>${t("Entrevue avec un évaluateur", "Interview with an assessor")}</h2>
+    <p>${SAMPLE ? t("Claude joue l'évaluateur : il pose une question, écoute votre réponse, puis relance selon ce que vous avez dit, comme à l'épreuve. Bilan détaillé à la fin.", "Claude plays the assessor: it asks a question, listens to your answer, then follows up on what you said, as in the test. Detailed report at the end.") : t("Une entrevue suivie : questions principales et relances, comme à l'épreuve. Ouvrez l'application dans Claude pour un évaluateur qui s'adapte à vos réponses.", "A continuous interview: main questions and follow-ups, as in the test. Open the app in Claude for an assessor that adapts to your answers.")}</p>
+    <button class="btn lv" data-act="interview">${t("Commencer l'entrevue", "Start the interview")}</button>
+   </section>
    <section class="card" style="border-top:6px solid var(--lv);margin:20px 0">
     <h2>${t("Simulation d'entrevue", "Interview simulation")}</h2>
     <p>${t(`Quatre questions de suite, comme à l'épreuve : une d'échauffement, deux de niveau ${L}, puis une plus difficile pour sonder le niveau supérieur. Préparation de ${LV[L].prep} s et ${fmt(LV[L].speak)} pour répondre.`, `Four questions in a row, as in the test: a warm-up, two at level ${L}, then a harder one to probe the next level. ${LV[L].prep} s to prepare and ${fmt(LV[L].speak)} to answer.`)}</p>
@@ -662,7 +692,170 @@ function endSpeak() {
     store.obest[P.id] = Math.max(store.obest[P.id] ?? 0, s.fb.score);
     store.hist.push({skill: "oral", L: s.L, k: s.fb.score, n: 100, est: null, d: Date.now()}); store.hist = store.hist.slice(-60); save();
   }
-  render(); window.scrollTo(0, 0);
+  fresh();
+}
+
+/* ---------- conversational interview ---------- */
+const IV_MAX = {A: 5, B: 6, C: 7, E: 7};
+const HUH = "Pardon, je n'ai pas bien compris. Pouvez-vous reformuler la question?";
+const DESC = "A = phrases simples sur des sujets concrets et familiers, au présent. B = décrire, raconter au passé, parler de projets, expliquer, comparer, de façon suivie, sur des sujets concrets; les erreurs ne nuisent pas à la compréhension. C = défendre une opinion, formuler des hypothèses, nuancer, traiter de sujets abstraits ou délicats, grammaire complexe (subjonctif, conditionnel), peu d'erreurs. E = maîtrise quasi native : nuance, précision, aisance.";
+function scriptTurns(L) {
+  const q = simQueue(L), out = [];
+  q.forEach((id, i) => {
+    const P = oralP(id);
+    out.push({q: P.q, en: P.en, intent: i === 0 ? "échauffement" : i === q.length - 1 ? "sondage" : "niveau", lvl: P.l, pid: id});
+    if (i > 0) out.push({q: shuf(D.FOLLOW[P.l])[0], en: "", intent: "relance", lvl: P.l, pid: id});
+  });
+  return out;
+}
+function startInterview(L) {
+  micStop();
+  S.sess = {skill: "interview", L, mode: SAMPLE ? "ai" : "script", st: "intro", turns: [], text: "", err: null, showEn: LV[L].gloss, max: IV_MAX[L], t0: Date.now()};
+  go("interview");
+}
+const answered = s => s.turns.filter(x => x.a && !x.huh).length;
+const transcript = s => s.turns.filter(x => x.a).map((x, i) => `Évaluateur : ${x.q}\nCandidat : ${x.huh ? "(demande de reformuler)" : x.a}`).join("\n\n");
+async function ivNext() {
+  const s = S.sess;
+  if (s.mode === "script") {
+    if (!s.plan) { s.plan = scriptTurns(s.L); s.max = s.plan.length; }
+    const nxt = s.plan[s.turns.length];
+    if (!nxt) return ivEvaluate();
+    s.turns.push({...nxt}); s.st = "answer"; s.qt0 = Date.now(); fresh(); say(nxt.q, LV[s.L].rate);
+    return;
+  }
+  s.st = "thinking"; s.err = null; render();
+  const n = answered(s) + 1, last = s.turns[s.turns.length - 1];
+  const prompt = `Tu es évaluateur ou évaluatrice de l'Évaluation de langue seconde (ELS), compétence orale, de la fonction publique fédérale du Canada. Tu fais passer une entrevue orale à une personne qui vise le niveau ${s.L}.
+Niveaux : ${DESC}
+Déroulement (${s.max} questions en tout) : commence par une question d'échauffement simple sur son travail. Ensuite, pose des questions du niveau visé et relance souvent sur ce que la personne vient de dire (un exemple concret, une précision, la suite des événements, ses raisons, ce qu'elle ferait autrement). Vers la fin, pose au moins une question d'un niveau au-dessus pour sonder${s.L === "E" ? " (au niveau E : une question encore plus abstraite et exigeante)" : ""}. Si la personne a visiblement de la difficulté, reviens à une question plus simple.
+Règles : une seule question à la fois, une à trois phrases courtes, langue orale naturelle, registre professionnel, vouvoiement. Ne corrige pas les erreurs et ne juge pas la réponse; tu peux réagir très brièvement (« D'accord. », « Je vois. ») avant ta question. Sujets : travail, fonction publique, vie quotidienne; évite les sujets personnels ou sensibles (santé, religion, politique partisane). Si la personne demande de reformuler, reformule ta question précédente plus simplement, sans en changer le sens.
+${s.turns.length ? "Entrevue jusqu'ici :\n" + transcript(s) + "\n" : "L'entrevue commence.\n"}${last && last.huh ? "La personne vient de demander de reformuler.\n" : ""}Prochaine question : numéro ${n} sur ${s.max}.${n >= s.max ? " C'est la dernière question." : ""}
+Réponds uniquement par un objet JSON valide, sans texte autour : {"question":"ta question en français","intention":"échauffement, relance, niveau ou sondage","niveau_question":"A, B, C ou E","en":"traduction anglaise de la question"}`;
+  try {
+    const r = await SAMPLE(prompt, {modelTier: "default"});
+    const m = String(r.text || "").match(/\{[\s\S]*\}/), d = JSON.parse(m ? m[0] : r.text);
+    if (!d.question) throw new Error("empty");
+    if (S.sess !== s) return;
+    s.turns.push({q: String(d.question), en: String(d.en || ""), intent: String(d.intention || ""), lvl: ORD.includes(d.niveau_question) ? d.niveau_question : s.L});
+    s.st = "answer"; s.qt0 = Date.now(); fresh(); say(d.question, LV[s.L].rate);
+  } catch (e) {
+    if (S.sess !== s) return;
+    const c = e && e.code;
+    s.err = c === "rate_limited" ? t("Limite d'utilisation atteinte : réessayez dans un moment.", "Usage limit reached: try again in a moment.") : t("L'évaluateur n'a pas pu répondre.", "The assessor could not respond.");
+    if (c === "not_granted") { SAMPLE = null; s.mode = "script"; s.err = null; s.turns = []; return ivNext(); }
+    render();
+  }
+}
+function ivSend(huh) {
+  const s = S.sess; micStop();
+  const a = $("#ans"), txt = huh ? HUH : (a ? a.value : s.text).trim();
+  if (!txt) { const n = $("#micnote"); if (n) n.textContent = t("Répondez d'abord (micro ou clavier).", "Answer first (microphone or keyboard)."); return; }
+  const cur = s.turns[s.turns.length - 1];
+  cur.a = txt; cur.huh = !!huh; cur.secs = Math.round((Date.now() - s.qt0) / 1000); s.text = "";
+  if (s.mode === "script" && huh) { s.turns.push({...cur, a: undefined, huh: false, q: cur.q}); s.st = "answer"; s.qt0 = Date.now(); render(); say(cur.q, LV[s.L].rate * 0.85); return; }
+  if (answered(s) >= s.max) return ivEvaluate();
+  ivNext();
+}
+async function ivEvaluate() {
+  const s = S.sess; micStop();
+  const done = s.turns.filter(x => x.a && !x.huh);
+  if (!done.length) { S.sess = null; return go("oral"); }
+  if (s.mode === "script" || !SAMPLE) {
+    const items = done.map(x => { const P = oralP(x.pid) || {l: x.lvl, need: ["present"], q: x.q}; const f = analyze(x.a, {...P, l: x.lvl}); return {q: x.q, a: x.a, score: f.score, words: f.words, lvl: x.lvl}; });
+    const avg = Math.round(items.reduce((n, x) => n + x.score, 0) / items.length);
+    store.hist.push({skill: "interview", L: s.L, k: avg, n: 100, est: null, d: Date.now()}); store.hist = store.hist.slice(-60); save();
+    S.res = {skill: "interview", L: s.L, mode: "script", items, avg}; S.sess = null; return go("result");
+  }
+  s.st = "evaluating"; s.err = null; render();
+  const en = store.lang === "en";
+  const prompt = `Tu es évaluateur de l'Évaluation de langue seconde (ELS), compétence orale, de la fonction publique fédérale du Canada.
+Niveaux : ${DESC}
+Niveau visé : ${s.L}. Voici la transcription complète de l'entrevue. Les réponses viennent de la dictée vocale ou du clavier : ignore la ponctuation et les petites erreurs de reconnaissance, et ne juge pas la prononciation.
+${transcript(s)}
+Évalue l'ensemble de l'entrevue. Réponds uniquement par un objet JSON valide, sans texte autour :
+{"niveau":"X, A, B, C ou E (niveau démontré)","note":"nombre de 0 à 100 indiquant à quel point le niveau ${s.L} est maîtrisé","resume":"trois phrases ${en ? "en anglais" : "en français simple"}","forces":["2 à 4 points, ${en ? "en anglais" : "en français"}"],"faiblesses":["2 à 4 points, ${en ? "en anglais" : "en français"}"],"corrections":[{"dit":"extrait exact fautif","mieux":"version correcte en français","pourquoi":"brève explication en anglais"}],"par_question":[{"n":1,"commentaire":"une phrase ${en ? "en anglais" : "en français"}"}],"conseils":["3 conseils concrets pour atteindre le niveau ${s.L}, ${en ? "en anglais" : "en français"}"]}
+Au plus 8 corrections, les plus utiles d'abord. Numérote par_question selon l'ordre des réponses (en ignorant les demandes de reformuler).`;
+  try {
+    const r = await SAMPLE(prompt, {modelTier: "default"});
+    const m = String(r.text || "").match(/\{[\s\S]*\}/), d = JSON.parse(m ? m[0] : r.text);
+    if (S.sess !== s) return;
+    const note = Math.max(0, Math.min(100, Math.round(+d.note || 0)));
+    const lv = ORD.includes(d.niveau) ? d.niveau : null;
+    store.hist.push({skill: "interview", L: s.L, k: note, n: 100, est: lv || "< A", d: Date.now()}); store.hist = store.hist.slice(-60); save();
+    S.res = {skill: "interview", L: s.L, mode: "ai", d, lv, note, turns: done.map(x => ({q: x.q, a: x.a, lvl: x.lvl, intent: x.intent}))}; S.sess = null; go("result");
+  } catch (e) {
+    if (S.sess !== s) return;
+    s.err = e && e.code === "rate_limited" ? t("Limite d'utilisation atteinte : réessayez dans un moment.", "Usage limit reached: try again in a moment.") : t("Le bilan n'a pas pu être produit.", "The report could not be produced.");
+    render();
+  }
+}
+const INTENT = {"échauffement": ["Échauffement", "Warm-up"], relance: ["Relance", "Follow-up"], niveau: ["Question principale", "Main question"], sondage: ["Question de sondage", "Probe question"]};
+V.interview = () => {
+  const s = S.sess, cfg = LV[s.L], n = answered(s);
+  if (s.st === "intro") return `<main class="wrap run" style="max-width:860px">
+   <p class="kind">${t("Compétence orale", "Oral")} · ${t("niveau visé", "target level")} ${s.L}</p>
+   <h1>${t("Entrevue avec un évaluateur", "Interview with an assessor")}</h1>
+   <section class="card ai">
+    <p>${s.mode === "ai" ? t(`Claude joue le rôle de l'évaluateur. Il vous pose environ ${s.max} questions, une à la fois, et relance selon vos réponses : un exemple, une précision, la suite. Vers la fin, il pose une question plus difficile pour sonder le niveau supérieur. Il ne corrige rien pendant l'entrevue; le bilan détaillé vient à la fin.`, `Claude plays the assessor. It asks about ${s.max} questions, one at a time, and follows up on your answers: an example, a detail, what happened next. Near the end it asks a harder question to probe the next level. It corrects nothing during the interview; the detailed report comes at the end.`) : t("Mode hors ligne : questions principales et relances préparées à l'avance, puis bilan automatique. Ouvrez l'application dans Claude pour un évaluateur qui s'adapte à ce que vous dites.", "Offline mode: prepared main questions and follow-ups, then an automatic report. Open the app in Claude for an assessor that adapts to what you say.")}</p>
+    <ul class="chk">
+     <li><b class="y">✓</b><span>${t("Parlez à voix haute, avec le micro si possible; vous pouvez corriger la transcription avant d'envoyer.", "Speak out loud, using the microphone if you can; you can fix the transcript before sending.")}</span></li>
+     <li><b class="y">✓</b><span>${t(`Visez environ ${fmt(cfg.speak)} par réponse principale. Les relances peuvent être plus courtes.`, `Aim for about ${fmt(cfg.speak)} per main answer. Follow-ups can be shorter.`)}</span></li>
+     <li><b class="y">✓</b><span>${t("Vous n'avez pas compris? Demandez de reformuler, comme à l'épreuve.", "Didn't understand? Ask for a rephrase, as you can in the test.")}</span></li>
+    </ul>
+    <div class="row" style="margin-top:16px"><button class="btn lv" data-act="ivStart">${t("Commencer", "Begin")}</button></div>
+   </section></main>`;
+  const chat = s.turns.map((x, i) => {
+    const cur = i === s.turns.length - 1 && !x.a;
+    return `<div class="bub"${cur ? ' id="curq"' : ""}><small>${t("Évaluateur", "Assessor")}${x.intent && INTENT[x.intent] ? " · " + two(INTENT[x.intent]) : ""}</small><p lang="fr" style="margin:4px 0 0${cur ? ";font-size:20px;font-weight:700" : ""}">${esc(x.q)}</p>${cur && s.showEn && x.en ? `<p class="small muted" style="margin:6px 0 0">${esc(x.en)}</p>` : ""}</div>${x.a ? `<div class="bub me"><small>${t("Vous", "You")}${x.secs ? " · " + fmt(x.secs) : ""}</small><p lang="fr" style="margin:4px 0 0">${esc(x.huh ? HUH : x.a)}</p></div>` : ""}`;
+  }).join("");
+  let foot = "";
+  if (s.err) foot = `<section class="card" style="margin-top:14px"><p class="note">${esc(s.err)}</p><button class="btn" data-act="ivRetry">${t("Réessayer", "Try again")}</button>${n ? ` <button class="ghost" data-act="ivEnd">${t("Terminer et voir le bilan", "Finish and see the report")}</button>` : ""}</section>`;
+  else if (s.st === "thinking") foot = `<p class="muted" role="status" style="margin-top:14px">${t("L'évaluateur prépare sa question…", "The assessor is preparing a question…")}</p>`;
+  else if (s.st === "evaluating") foot = `<p class="muted" role="status" style="margin-top:14px">${t("Rédaction du bilan…", "Writing your report…")}</p>`;
+  else if (s.st === "answer") {
+    const cur = s.turns[s.turns.length - 1];
+    foot = `<section class="card" style="background:var(--p2);margin-top:14px">
+     <div class="row"><button class="ghost" data-act="ivSay">${t("Réécouter", "Hear again")}</button>${cur.en && !s.showEn ? `<button class="ghost" data-act="ivEn">${t("Voir en anglais", "Show in English")}</button>` : ""}<span class="sp" style="flex:1"></span><span class="clock" id="itime">0:00</span></div>
+     <div class="row" style="margin-top:12px">${micAvail() ? `<button class="mic${micOn ? " on" : ""}" id="mic" data-act="mic">${micOn ? t("Arrêter le micro", "Stop microphone") : t("Dicter au micro", "Dictate")}</button>` : ""}<span class="note" id="micnote"></span></div>
+     <p class="partial" id="partial"></p>
+     <label class="small muted" for="ans">${t("Votre réponse", "Your answer")}</label><textarea id="ans" lang="fr" data-f="text" style="min-height:140px">${esc(s.text)}</textarea>
+     <div class="go"><button class="ghost" data-act="ivHuh">${t("Demander de reformuler", "Ask to rephrase")}</button>${n >= 2 ? `<button class="ghost" data-act="ivEnd">${t("Terminer maintenant", "End now")}</button>` : ""}<button class="btn lv" data-act="ivSend">${n + 1 >= s.max ? t("Envoyer et terminer", "Send and finish") : t("Envoyer ma réponse", "Send my answer")}</button></div>
+    </section>`;
+  }
+  return `<main class="wrap run" style="max-width:860px">
+   <div class="meter">${Array.from({length: s.max}, (_, i) => `<i class="${i < n + (s.st === "answer" ? 1 : 0) ? "d" : ""}"></i>`).join("")}</div>
+   <div class="bar"><span class="chip">${t("Entrevue", "Interview")} · ${s.L}</span><span class="muted">${t("Question", "Question")} ${Math.min(s.max, n + 1)} ${t("sur", "of")} ${s.max}</span>${s.mode === "script" ? `<span class="muted small">${t("mode hors ligne", "offline mode")}</span>` : ""}</div>
+   <h2 class="sr" style="position:absolute;left:-9999px">${t("Entrevue", "Interview")}</h2>
+   <div class="chat">${chat}</div>${foot}</main>`;
+};
+function interviewResult(r) {
+  if (r.mode === "script") return `<main class="wrap run"><h1>${t("Bilan de l'entrevue", "Interview report")}</h1><div class="res">
+    <section class="card"><p class="kind">${t("Indice moyen (indicatif)", "Average score (a guide only)")}</p><div class="big">${r.avg}<span class="muted" style="font-size:24px">/100</span></div>
+     <p>${t("Bilan automatique : il vérifie la longueur, les temps attendus et les connecteurs de chaque réponse. Pour un bilan détaillé et des relances adaptées, ouvrez l'application dans Claude.", "Automatic report: it checks the length, expected tenses and linking words of each answer. For a detailed report and adaptive follow-ups, open the app in Claude.")}</p>
+     <div class="go" style="justify-content:flex-start"><button class="btn lv" data-act="interview">${t("Nouvelle entrevue", "New interview")}</button><button class="ghost" data-act="home">${t("Accueil", "Home")}</button></div></section>
+    <section><h2>${t("Vos réponses", "Your answers")}</h2><div class="rev">${r.items.map(x => `<div class="rv${x.score < 50 ? " bad" : ""}"><p class="small muted" style="margin:0"><b>${x.score}/100</b> · ${x.words} ${t("mots", "words")}</p><p lang="fr" style="margin:4px 0;font-weight:700">${esc(x.q)}</p><p lang="fr" style="margin:0">${esc(x.a)}</p></div>`).join("")}</div></section></div></main>`;
+  const d = r.d || {}, arr = x => Array.isArray(x) ? x : [];
+  const pq = {}; arr(d.par_question).forEach(x => { if (x && x.n) pq[x.n] = x.commentaire; });
+  const reached = r.lv && rank(r.lv) >= rank(r.L);
+  return `<main class="wrap run">
+   <p class="kind">${t("Entrevue orale", "Oral interview")} · ${t("niveau visé", "target level")} ${r.L}</p>
+   <h1>${reached ? t(`Objectif ${r.L} : en bonne voie.`, `Target ${r.L}: on track.`) : t(`Pas encore ${r.L} : voici quoi travailler.`, `Not yet ${r.L}: here's what to work on.`)}</h1>
+   <div class="res">
+    <section class="card ai"><div class="row" style="justify-content:space-between"><div><p class="kind">${t("Maîtrise du niveau visé", "Mastery of target level")}</p><div class="big">${r.note}<span class="muted" style="font-size:24px">/100</span></div></div>
+      <div><p class="kind">${t("Niveau démontré", "Level shown")}</p><span class="chip" style="--c:${r.lv ? LV[r.lv].color : "#aab4e0"};font-size:22px;padding:8px 18px">${r.lv || t("Sous A", "Below A")}</span></div></div>
+     <p style="margin-top:12px">${esc(d.resume)}</p>
+     ${arr(d.forces).length ? `<h3>${t("Forces", "Strengths")}</h3><ul>${arr(d.forces).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+     ${arr(d.faiblesses).length ? `<h3>${t("À améliorer", "To improve")}</h3><ul>${arr(d.faiblesses).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+     ${arr(d.conseils).length ? `<h3>${t("Conseils", "Advice")}</h3><ol>${arr(d.conseils).map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+     <p class="small muted">${t("Évaluation produite par Claude à partir de la transcription : indicative, elle ne juge ni la prononciation ni l'aisance réelle.", "Evaluation by Claude from the transcript: a guide only; it cannot judge pronunciation or real fluency.")}</p>
+     <div class="go" style="justify-content:flex-start"><button class="btn lv" data-act="interview">${t("Nouvelle entrevue", "New interview")}</button>${r.L === "B" ? `<button class="ghost" data-act="btrain">${t("Entraînement B", "B training")}</button>` : ""}<button class="ghost" data-act="home">${t("Accueil", "Home")}</button></div>
+    </section>
+    <section>
+     ${arr(d.corrections).length ? `<h2>${t("Corrections", "Corrections")}</h2><div class="rev">${arr(d.corrections).map(c => `<div class="rv bad"><p style="margin:0" lang="fr"><s>${esc(c && c.dit)}</s> → <b>${esc(c && c.mieux)}</b></p><p class="small muted" style="margin:4px 0 0">${esc(c && c.pourquoi)}</p></div>`).join("")}</div>` : ""}
+     <h2 style="margin-top:20px">${t("Transcription", "Transcript")}</h2>
+     <div class="rev">${r.turns.map((x, i) => `<div class="rv" style="border-left-color:${LV[x.lvl] ? LV[x.lvl].color : "var(--ok)"}"><p class="small muted" style="margin:0">${i + 1}${x.intent && INTENT[x.intent] ? " · " + two(INTENT[x.intent]) : ""}${x.lvl ? " · " + t("niveau", "level") + " " + x.lvl : ""}</p><p lang="fr" style="margin:4px 0;font-weight:700">${esc(x.q)}</p><p lang="fr" style="margin:0">${esc(x.a)}</p>${pq[i + 1] ? `<p class="small" style="margin:6px 0 0;color:var(--lv)">${esc(pq[i + 1])}</p>` : ""}</div>`).join("")}</div>
+    </section></div></main>`;
 }
 
 /* ---------- results ---------- */
@@ -682,6 +875,7 @@ function finish() {
 }
 V.result = () => {
   const r = S.res;
+  if (r.skill === "interview") return interviewResult(r);
   if (r.skill === "oral") {
     const avg = r.items.length ? Math.round(r.items.reduce((a, x) => a + x.score, 0) / r.items.length) : 0;
     return `<main class="wrap run"><h1>${t("Bilan de la simulation", "Simulation summary")}</h1><div class="res"><section class="card"><p class="kind">${t("Indice moyen (indicatif)", "Average score (a guide only)")}</p><div class="big">${avg}<span class="muted" style="font-size:24px">/100</span></div><p>${avg >= 75 ? t("Réponses complètes et structurées pour ce niveau.", "Complete, well-structured answers for this level.") : avg >= 50 ? t("Base solide. Visez des réponses plus longues et les structures attendues à chaque question.", "Solid base. Aim for longer answers and the expected structures each time.") : t("Allongez vos réponses et intégrez les temps et connecteurs demandés.", "Make your answers longer and use the required tenses and linking words.")}</p><div class="go" style="justify-content:flex-start"><button class="btn lv" data-act="sim">${t("Nouvelle simulation", "New simulation")}</button>${r.L === "B" ? `<button class="ghost" data-act="btrain">${t("Entraînement B", "B training")}</button>` : ""}<button class="ghost" data-act="home">${t("Accueil", "Home")}</button></div></section>
@@ -741,8 +935,17 @@ const ACT = {
   endSpeak,
   reanalyze: () => { const s = S.sess; s.phase = "speak"; s.pt0 = Date.now() - LV[s.L].speak * 1000; s.auto = true; render(); },
   ai: () => askAI(),
-  retry: () => { loadOral(); render(); window.scrollTo(0, 0); },
-  nextO: () => { S.sess.i++; loadOral(); render(); window.scrollTo(0, 0); },
+  retry: () => { loadOral(); fresh(); },
+  nextO: () => { S.sess.i++; loadOral(); fresh(); },
+  interview: () => startInterview(store.level),
+  interviewB: () => startInterview("B"),
+  ivStart: () => ivNext(),
+  ivSend: () => ivSend(false),
+  ivHuh: () => ivSend(true),
+  ivSay: () => { const s = S.sess, q = s.turns[s.turns.length - 1]; if (q) say(q.q, LV[s.L].rate); },
+  ivEn: () => { S.sess.showEn = true; render(); },
+  ivEnd: () => ivEvaluate(),
+  ivRetry: () => { const s = S.sess; s.err = null; s.st === "evaluating" ? ivEvaluate() : ivNext(); },
   simEnd: () => { const s = S.sess; S.res = {skill: "oral", L: s.L, items: s.scores}; S.sess = null; go("result"); }
 };
 document.addEventListener("click", e => {
@@ -765,6 +968,7 @@ function tick() {
     el.textContent = (r < 0 ? "+" : "") + fmt(Math.abs(r));
     el.classList.toggle("over", r < 0); el.classList.toggle("low", r >= 0 && r < 60);
   }
+  if (S.view === "interview" && s.st === "answer") { const el = $("#itime"); if (el) { const e = (Date.now() - s.qt0) / 1000; el.textContent = fmt(e); el.style.color = e > LV[s.L].speak ? "var(--bad)" : ""; } }
   if (S.view === "speak" && (s.phase === "prep" || s.phase === "speak")) {
     const dur = s.phase === "prep" ? LV[s.L].prep : LV[s.L].speak, e = (Date.now() - s.pt0) / 1000, r = dur - e;
     const el = $("#ptime"), bar = $("#pbar");
@@ -778,13 +982,13 @@ function tick() {
 /* ---------- boot ---------- */
 const hot = window.claude && window.claude.hot;
 function start(d) {
-  if (d && d.S && V[d.S.view] && (d.S.view === "home" || d.S.view === "oral" || d.S.view === "btrain" || d.S.sess || d.S.res)) S = d.S;
+  if (d && d.S && V[d.S.view] && (d.S.view === "home" || d.S.view === "oral" || d.S.view === "btrain" || (d.S.view === "interview" && d.S.sess && d.S.sess.st !== "thinking" && d.S.sess.st !== "evaluating") || (d.S.view !== "interview" && d.S.sess) || d.S.res)) S = d.S;
   render(); setInterval(tick, 500);
 }
 if (hot) { hot.snapshot(() => ({S: JSON.parse(JSON.stringify(S))})); hot.ready(start); } else start({});
 if (window.claude && window.claude.use) {
   window.claude.use("dictation").then(d => { if (!d) return; DICT = d; d.onFinal(({text}) => addText(text)); d.onPartial(({text}) => { const p = $("#partial"); if (p) p.textContent = text; }); d.onState(({state}) => setMic(state === "listening")); if (S.view === "speak" && S.sess && S.sess.phase === "speak" && !$("#mic")) render(); }).catch(() => {});
-  window.claude.use("sample").then(f => { if (!f) return; SAMPLE = f; if (S.view === "speak" && S.sess && S.sess.phase === "done") render(); }).catch(() => {});
+  window.claude.use("sample").then(f => { if (!f) return; SAMPLE = f; if ((S.view === "speak" && S.sess && S.sess.phase === "done") || S.view === "oral" || (S.view === "interview" && S.sess && S.sess.st === "intro")) render(); }).catch(() => {});
 }
 }
 </script>
