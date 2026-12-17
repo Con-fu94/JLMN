@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Objectif ELS</title>
-<meta name="claude:search" content="A practice app for the Canadian federal public service Second Language Evaluation (SLE) in French. Pick reading, writing or oral, and a target level A, B, C or E; timing, hints, feedback and question difficulty adapt to the level. Includes a French or English interface toggle, a level B oral training path with lessons by task type, timed reading passages, grammar and error-spotting items, spoken interview prompts with dictation and feedback, and listening clips. Dark navy design with a colour scale from teal to red for the levels.">
+<meta name="claude:search" content="A practice app for the Canadian federal public service Second Language Evaluation (SLE) in French. Pick reading, writing or oral, and a target level A, B, C or E; timing, hints, feedback and question difficulty adapt to the level. Includes a French or English interface toggle, targeted grammar sheets for the written test, full-length practice exams scored on the official bands, a level B oral training path with lessons by task type, timed reading passages, grammar and error-spotting items, spoken interview prompts with dictation and feedback, and listening clips. Dark navy design with a colour scale from teal to red for the levels.">
 <meta name="theme-color" content="#0b1433">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -161,6 +161,13 @@ details.model summary{cursor:pointer;font-weight:700;min-height:40px;display:fle
 .bub small{color:var(--mute);font-weight:700;font-size:13px}
 .bub.me{margin-left:auto;border-radius:16px 16px 4px 16px;background:color-mix(in srgb,var(--lv) 16%,var(--p))}
 #curq{border:2px solid var(--lv)}
+.rules{margin:6px 0 0;padding-left:20px;display:grid;gap:8px}
+.rules li{line-height:1.45}
+u.seg{text-decoration:none}
+.bands{border-collapse:separate;border-spacing:4px;margin:8px 0 0;font-size:14px;width:100%;max-width:520px}
+.bands th{text-align:left;color:var(--mute);font-weight:600;padding:4px 6px 4px 0;white-space:nowrap}
+.bands td{background:var(--p2);border-radius:8px;padding:6px 8px;text-align:center;border-top:3px solid var(--c,var(--line))}
+.bands td.on{outline:2px solid var(--lv);font-weight:800}
 </style>
 </head>
 <body data-l="B">
@@ -168,6 +175,8 @@ details.model summary{cursor:pointer;font-weight:700;min-height:40px;display:fle
 <script src="data.js"></script>
 <script src="data-b.js"></script>
 <script src="data-more.js"></script>
+<script src="data-gram.js"></script>
+<script src="data-exam.js"></script>
 <script>
 {
 const D = window.SLE_DATA, LV = D.LEVELS, ORD = ["A", "B", "C", "E"];
@@ -182,7 +191,7 @@ const W = "a-zàâäçéèêëîïôöùûüÿœæ";
 
 let store = {level: "B", lang: "fr", hist: [], obest: {}, btrain: {}};
 try { const s = JSON.parse(localStorage.getItem("sle.v1")); if (s && s.level) store = Object.assign(store, s); } catch (e) {}
-store.obest = store.obest || {}; store.btrain = store.btrain || {};
+store.obest = store.obest || {}; store.btrain = store.btrain || {}; store.gram = store.gram || {};
 const save = () => { try { localStorage.setItem("sle.v1", JSON.stringify(store)); } catch (e) {} };
 const t = (fr, en) => store.lang === "en" ? en : fr;
 const two = a => Array.isArray(a) ? (store.lang === "en" ? a[1] : a[0]) : a;
@@ -210,6 +219,8 @@ const ICON = {
 const TYN = Object.fromEntries(D.BTRAIN.map(b => [b.id, [b.fr, b.en]]));
 
 const passage = id => D.READ.find(p => p.id === id);
+const rightW = it => (it.k === "error" || it.k === "find") ? it.a : 0;
+const fbOn = s => !s.mock && LV[s.L].feedback;
 const oralP = id => D.ORAL.find(p => p.id === id);
 const lesson = id => D.BTRAIN.find(b => b.id === id);
 function band(L) { const r = rank(L); return [Math.max(0, r - 1), Math.min(3, r + 1)]; }
@@ -266,8 +277,8 @@ V.home = () => {
     <ul class="adapt">${ADAPT[L].map(x => `<li>${two(x)}</li>`).join("")}<li>${t("Les questions montent ou descendent d'un cran selon vos réponses", "Questions step up or down a level based on your answers")}</li></ul>
   </div></section>
   <section class="wrap"><div class="skills">
-    ${card("read", `<button class="btn lv" data-act="startRead">${t("Commencer la lecture", "Start reading")}</button>`)}
-    ${card("write", `<button class="btn lv" data-act="startWrite">${t("Commencer l'écriture", "Start writing")}</button>`)}
+    ${card("read", `<button class="btn lv" data-act="startRead">${t("Commencer la lecture", "Start reading")}</button><button class="btn" data-act="exam">${t("Examen blanc et stratégies", "Practice exam and strategies")}</button>`)}
+    ${card("write", `<button class="btn lv" data-act="startWrite">${t("Commencer l'écriture", "Start writing")}</button><button class="btn" data-act="gram">${t("Grammaire ciblée", "Targeted grammar")}</button><button class="btn" data-act="mockWrite">${t("Examen blanc", "Practice exam")}</button>`)}
     ${card("oral", `<button class="btn lv" data-act="oral">${t("Parler", "Speak")}</button><button class="btn" data-act="startListen">${t("Écouter", "Listen")}</button><button class="btn" data-act="interview">${t("Entrevue", "Interview")}</button><button class="btn${L === "B" ? " lv" : ""}" data-act="btrain" style="flex-basis:100%">${t("Entraînement oral niveau B", "Level B oral training")}</button>`)}
   </div></section>
   <section class="band"><div class="wrap">
@@ -301,27 +312,29 @@ V.read = () => {
       return `<button class="opt ${c}" data-act="pickR" data-v="${qi}:${oi}"${s.checked || el.includes(oi) ? " disabled" : ""}><em>${LET[k]}</em><span>${esc(q.o[oi])}</span></button>`;
     }).join("");
     const hint = !s.checked && s.hints > 0 && el.length < 2 ? `<button class="hint" data-act="hintR" data-v="${qi}">${hintLabel(s, "Indice : retirer un mauvais choix", "Hint: remove a wrong choice")}</button>` : "";
-    const why = s.checked ? `<div class="why${pick === 0 ? "" : " bad"}">${pick === 0 ? t("Bonne réponse. ", "Correct. ") : t("Réponse : ", "Answer: ") + esc(q.o[0]) + ". "}${esc(q.w)}</div>` : "";
+    const qt = q.ty && D.QTY[q.ty];
+    const why = s.checked ? `<div class="why${pick === 0 ? "" : " bad"}">${qt ? `<b>${esc(t(qt[0], qt[1]))}.</b> ` : ""}${pick === 0 ? t("Bonne réponse. ", "Correct. ") : t("Réponse : ", "Answer: ") + esc(q.o[0]).replace(/\.$/, "") + ". "}${esc(q.w)}${qt && pick !== 0 ? `<br><span class="small">${esc(t(qt[2], qt[3]))}</span>` : ""}</div>` : "";
     return `<fieldset class="q"><legend>${qi + 1}. ${esc(q.q)}</legend><div class="opts">${opts}</div>${hint}${why}</fieldset>`;
   }).join("");
   const all = p.q.every((q, qi) => s.picks[qi] !== undefined), lastOne = s.n + 1 >= s.total;
   const btn = s.checked ? `<button class="btn lv" data-act="nextR">${lastOne ? t("Voir mes résultats", "See my results") : t("Passage suivant", "Next passage")}</button>`
-    : `<button class="btn lv" data-act="checkR"${all ? "" : " disabled"}>${cfg.feedback ? t("Valider mes réponses", "Check my answers") : (lastOne ? t("Terminer", "Finish") : t("Passage suivant", "Next passage"))}</button>`;
+    : `<button class="btn lv" data-act="checkR"${all ? "" : " disabled"}>${fbOn(s) ? t("Valider mes réponses", "Check my answers") : (lastOne ? t("Terminer", "Finish") : t("Passage suivant", "Next passage"))}</button>`;
   return `<main class="wrap run">
    <div class="meter">${Array.from({length: s.total}, (_, i) => `<i class="${i <= s.n ? "d" : ""}"></i>`).join("")}</div>
-   <div class="bar"><span class="chip" style="--c:${LV[p.l].color}">${t("Texte niveau", "Text level")} ${p.l}${arrow(p.l, s.L)}</span><span class="muted">${t("Passage", "Passage")} ${s.n + 1} ${t("sur", "of")} ${s.total}</span><span class="sp"></span><span id="clock" class="clock">${cfg.readMin ? fmt(cfg.readMin * 60) : "0:00"}</span></div>
+   <div class="bar">${s.mock ? `<span class="chip">${t("Examen blanc", "Practice exam")}</span>` : `<span class="chip" style="--c:${LV[p.l].color}">${t("Texte niveau", "Text level")} ${p.l}${arrow(p.l, s.L)}</span>`}<span class="muted">${t("Passage", "Passage")} ${s.n + 1} ${t("sur", "of")} ${s.total}</span><span class="sp"></span><span id="clock" class="clock">${s.mock ? fmt(s.mock.min * 60) : cfg.readMin ? fmt(cfg.readMin * 60) : "0:00"}</span></div>
    <div class="split"><article class="doc" lang="fr"><p class="kind">${esc(p.k)}</p><h2>${esc(p.t)}</h2>${paras}${gl}</article><section class="qs" lang="fr">${qs}</section></div>
    <div class="go">${all ? "" : `<span class="muted small" style="align-self:center">${t("Répondez à toutes les questions.", "Answer every question.")}</span>`}${btn}</div></main>`;
 };
 function checkR() {
   const s = S.sess, p = passage(s.pid);
-  p.q.forEach((q, qi) => s.answers.push({lvl: p.l, ok: s.picks[qi] === 0, q: q.q, ctx: p.t, pick: q.o[s.picks[qi]], right: q.o[0], w: q.w}));
-  if (LV[s.L].feedback) { s.checked = true; render(); } else nextR();
+  p.q.forEach((q, qi) => s.answers.push({lvl: p.l, ok: s.picks[qi] === 0, q: q.q, ctx: p.t, pick: q.o[s.picks[qi]], right: q.o[0], w: q.w, t: q.ty ? two(D.QTY[q.ty]) : ""}));
+  if (fbOn(s)) { s.checked = true; render(); } else nextR();
 }
 function nextR() {
   const s = S.sess, p = passage(s.pid);
   s.n++;
   if (s.n >= s.total) return finish();
+  if (s.mock) { loadPassage(s, passage(s.queue[s.n])); return fresh(); }
   const mine = s.answers.slice(-p.q.length), acc = mine.filter(a => a.ok).length / mine.length;
   const [lo, hi] = band(s.L);
   let r = rank(p.l);
@@ -337,20 +350,21 @@ function pickWrite(level, used) {
   return -1;
 }
 function loadWrite(s) {
-  const i = pickWrite(s.cur, s.used); if (i < 0) return false;
+  const i = s.queue ? (s.queue[s.n] ?? -1) : pickWrite(s.cur, s.used); if (i < 0) return false;
   s.idx = i; s.used.push(i); s.pick = undefined; s.checked = false; s.elim = []; s.hintOn = false;
-  s.perm = D.WRITE[i].k === "error" ? [0, 1, 2, 3] : perm(D.WRITE[i].o.length);
+  s.perm = D.WRITE[i].k === "error" || D.WRITE[i].k === "find" ? [0, 1, 2, 3] : perm(D.WRITE[i].o.length);
   return true;
 }
 function startWrite() {
   const L = store.level, s = {skill: "write", L, cur: L, t0: Date.now(), used: [], answers: [], n: 0, total: 12, up: 0, down: 0, hints: LV[L].hints};
   loadWrite(s); S.sess = s; go("write");
 }
-const KIND = {blank: ["Complétez la phrase", "Complete the sentence"], error: ["Repérez l'erreur", "Spot the error"], best: ["Choisissez la phrase correcte", "Choose the correct sentence"]};
+const KIND = {blank: ["Complétez la phrase", "Complete the sentence"], error: ["Repérez l'erreur", "Spot the error"], best: ["Choisissez la phrase correcte", "Choose the correct sentence"], find: ["Trouvez l'erreur (format d'examen)", "Find the error (test format)"]};
 V.write = () => {
-  const s = S.sess, it = D.WRITE[s.idx], cfg = LV[s.L], right = it.k === "error" ? it.a : 0;
+  const s = S.sess, it = D.WRITE[s.idx], cfg = LV[s.L], right = rightW(it);
   let stem;
   if (it.k === "error") stem = `<p class="stem">${it.o.map((seg, k) => `<span class="seg">${esc(seg)}<sub>${LET[k]}</sub></span>`).join(" ")}</p>`;
+  else if (it.k === "find") { let h = "", pos = 0; it.o.slice(0, 3).forEach((p, k) => { const j = it.s.indexOf(p, pos); h += esc(it.s.slice(pos, j)) + `<u class="seg">${esc(p)}<sub>${LET[k]}</sub></u>`; pos = j + p.length; }); stem = `<p class="stem">${h}${esc(it.s.slice(pos))}</p>`; }
   else if (it.k === "blank") stem = `<p class="stem">${esc(it.s).replace("___", `<span class="blank">${s.pick !== undefined ? esc(it.o[s.pick]) : "&nbsp;"}</span>`)}</p>`;
   else stem = `<p class="stem">${esc(it.s)}</p>`;
   const opts = s.perm.map((oi, k) => {
@@ -359,23 +373,23 @@ V.write = () => {
     return `<button class="opt ${c}" data-act="pickW" data-v="${oi}"${s.checked || s.elim.includes(oi) ? " disabled" : ""}><em>${LET[k]}</em><span>${esc(it.o[oi])}</span></button>`;
   }).join("");
   const hint = !s.checked && s.hints > 0 && !s.hintOn ? `<button class="hint" data-act="hintW">${hintLabel(s, "Indice : thème + retirer un mauvais choix", "Hint: topic + remove a wrong choice")}</button>` : "";
-  const why = s.checked ? `<div class="why${s.pick === right ? "" : " bad"}"><b>${s.pick === right ? t("Exact.", "Correct.") : t("Réponse : ", "Answer: ") + (it.k === "error" ? LET[right] + " (" + esc(it.o[right]) + ")" : esc(it.o[0])) + "."}</b> ${esc(it.w)}</div>` : "";
+  const why = s.checked ? `<div class="why${s.pick === right ? "" : " bad"}"><b>${s.pick === right ? t("Exact.", "Correct.") : t("Réponse : ", "Answer: ") + (it.k === "error" || it.k === "find" ? LET[right] + " (" + esc(it.o[right]) + ")" : esc(it.o[0])) + "."}</b> ${esc(it.w)}</div>` : "";
   const lastOne = s.n + 1 >= s.total;
   const btn = s.checked ? `<button class="btn lv" data-act="nextW">${lastOne ? t("Voir mes résultats", "See my results") : t("Question suivante", "Next question")}</button>`
-    : `<button class="btn lv" data-act="checkW"${s.pick === undefined ? " disabled" : ""}>${cfg.feedback ? t("Valider", "Check") : (lastOne ? t("Terminer", "Finish") : t("Question suivante", "Next question"))}</button>`;
+    : `<button class="btn lv" data-act="checkW"${s.pick === undefined ? " disabled" : ""}>${fbOn(s) ? t("Valider", "Check") : (lastOne ? t("Terminer", "Finish") : t("Question suivante", "Next question"))}</button>`;
   return `<main class="wrap run" style="max-width:860px">
    <div class="meter">${Array.from({length: s.total}, (_, i) => `<i class="${i <= s.n ? "d" : ""}"></i>`).join("")}</div>
-   <div class="bar"><span class="chip" style="--c:${LV[it.l].color}">${t("Question niveau", "Question level")} ${it.l}${arrow(it.l, s.L)}</span><span class="muted">${s.n + 1} ${t("sur", "of")} ${s.total}</span><span class="sp"></span><span id="clock" class="clock">${cfg.writeMin ? fmt(cfg.writeMin * 60) : "0:00"}</span></div>
-   <section class="card"><p class="kind">${two(KIND[it.k])}${s.hintOn || s.checked ? " · " + esc(it.t) : ""}</p>${it.k === "error" ? `<p class="muted">${t("Quelle partie contient une erreur?", "Which part contains an error?")}</p>` : ""}<div lang="fr">${stem}<div class="opts">${opts}</div></div>${hint}${why}</section>
+   <div class="bar">${s.mock ? `<span class="chip">${t("Examen blanc", "Practice exam")}</span>` : `<span class="chip" style="--c:${LV[it.l].color}">${t("Question niveau", "Question level")} ${it.l}${arrow(it.l, s.L)}</span>`}<span class="muted">${s.n + 1} ${t("sur", "of")} ${s.total}</span><span class="sp"></span><span id="clock" class="clock">${s.mock ? fmt(s.mock.min * 60) : cfg.writeMin ? fmt(cfg.writeMin * 60) : "0:00"}</span></div>
+   <section class="card"><p class="kind">${two(KIND[it.k])}${s.hintOn || s.checked ? " · " + esc(it.t) : ""}</p>${it.k === "error" ? `<p class="muted">${t("Quelle partie contient une erreur?", "Which part contains an error?")}</p>` : ""}${it.k === "find" ? `<p class="muted">${t("Quelle section soulignée contient une erreur? Si aucune, choisissez « Aucune correction ».", "Which underlined section contains an error? If none does, choose 'Aucune correction' (no correction).")}</p>` : ""}<div lang="fr">${stem}<div class="opts">${opts}</div></div>${hint}${why}</section>
    <div class="go">${btn}</div></main>`;
 };
 function checkW() {
-  const s = S.sess, it = D.WRITE[s.idx], right = it.k === "error" ? it.a : 0, ok = s.pick === right;
-  s.answers.push({lvl: it.l, ok, t: it.t, q: it.k === "error" ? it.o.join(" ") : it.s, pick: it.o[s.pick], right: it.o[right], w: it.w});
+  const s = S.sess, it = D.WRITE[s.idx], right = rightW(it), ok = s.pick === right;
+  s.answers.push({lvl: it.l, ok, t: it.t, q: it.k === "error" ? it.o.join(" ") : it.s, ty: it.k, pick: it.o[s.pick], right: it.o[right], w: it.w});
   const [lo, hi] = band(s.L);
   if (ok) { s.down = 0; s.up++; if (s.up >= 2 && rank(s.cur) < hi) { s.cur = ORD[rank(s.cur) + 1]; s.up = 0; } }
   else { s.up = 0; s.down++; if ((rank(s.cur) > rank(s.L) || s.down >= 2) && rank(s.cur) > lo) { s.cur = ORD[rank(s.cur) - 1]; s.down = 0; } }
-  if (LV[s.L].feedback) { s.checked = true; render(); } else nextW();
+  if (fbOn(s)) { s.checked = true; render(); } else nextW();
 }
 function nextW() { const s = S.sess; s.n++; if (s.n >= s.total || !loadWrite(s)) return finish(); fresh(); }
 
@@ -425,7 +439,7 @@ V.listen = () => {
     ${showT ? `<blockquote class="why" lang="fr" style="margin:14px 0 0">${esc(it.x)}</blockquote>` : ""}
    </section>
    <section class="qs" lang="fr" style="margin-top:14px">${qs}</section>
-   <div class="go">${s.checked ? `<button class="btn lv" data-act="nextL">${lastOne ? t("Voir mes résultats", "See my results") : t("Extrait suivant", "Next clip")}</button>` : `<button class="btn lv" data-act="checkL"${all ? "" : " disabled"}>${cfg.feedback ? t("Valider", "Check") : (lastOne ? t("Terminer", "Finish") : t("Extrait suivant", "Next clip"))}</button>`}</div></main>`;
+   <div class="go">${s.checked ? `<button class="btn lv" data-act="nextL">${lastOne ? t("Voir mes résultats", "See my results") : t("Extrait suivant", "Next clip")}</button>` : `<button class="btn lv" data-act="checkL"${all ? "" : " disabled"}>${fbOn(s) ? t("Valider", "Check") : (lastOne ? t("Terminer", "Finish") : t("Extrait suivant", "Next clip"))}</button>`}</div></main>`;
 };
 function checkL() {
   const s = S.sess, it = D.LISTEN[s.items[s.i]];
@@ -469,7 +483,7 @@ V.lesson = () => {
     const pick = s.picks[qi], done = pick !== undefined;
     const opts = s.perm[qi].map((oi, k) => `<button class="opt ${done ? (oi === 0 ? "ok" : (pick === oi ? "no" : "")) : ""}" data-act="pickD" data-v="${qi}:${oi}"${done ? " disabled" : ""}><em>${LET[k]}</em><span>${esc(d.o[oi])}</span></button>`).join("");
     const q = done ? esc(d.q).replace("___", `<span class="blank">${esc(d.o[0])}</span>`) : esc(d.q).replace("___", `<span class="blank">&nbsp;</span>`);
-    return `<fieldset class="q"><legend lang="fr">${qi + 1}. ${q}</legend><div class="opts" lang="fr">${opts}</div>${done ? `<div class="why${pick === 0 ? "" : " bad"}">${pick === 0 ? t("Exact. ", "Correct. ") : ""}${esc(two(d.w))}</div>` : ""}</fieldset>`;
+    return `<fieldset class="q"><legend lang="fr">${qi + 1}. ${q}</legend><div class="opts" lang="fr">${opts}</div>${done ? `<div class="why${pick === 0 ? "" : " bad"}">${pick === 0 ? t("Exact. ", "Correct. ") : ""}${esc(store.lang === "en" ? d.w[0] : d.w[1])}</div>` : ""}</fieldset>`;
   }).join("");
   const nDone = Object.keys(s.picks).length, sc = b.drill.filter((d, i) => s.picks[i] === 0).length;
   const ps = typeCount(b.id);
@@ -866,11 +880,13 @@ function finish() {
   let est = null;
   for (const l of ORD) { const b = by[l]; if (!b) continue; const acc = b.k / b.n; if (acc >= 0.7) est = l; else if (acc < 0.5) break; }
   const tested = ORD.filter(l => by[l]);
-  const estLabel = est || (tested.length ? "< " + tested[0] : "");
+  let estLabel = est || (tested.length ? "< " + tested[0] : "");
   const k = s.answers.filter(a => a.ok).length, n = s.answers.length, weak = {};
   s.answers.filter(a => !a.ok && a.t).forEach(a => weak[a.t] = (weak[a.t] || 0) + 1);
-  S.res = {skill: s.skill, L: s.L, k, n, est, estLabel, by, ans: s.answers, secs: Math.round((Date.now() - s.t0) / 1000), weak};
-  store.hist.push({skill: s.skill, L: s.L, k, n, est: estLabel, d: Date.now()}); store.hist = store.hist.slice(-60); save();
+  let mock = null;
+  if (s.mock) { const F = D.FORMAT[s.skill].un, sc = Math.round(k / s.mock.q * F.q); mock = {sc, q: F.q, band: bandOf(F, sc)}; est = mock.band; estLabel = mock.band; }
+  S.res = {skill: s.skill, L: s.L, k, n, est, estLabel, by, ans: s.answers, secs: Math.round((Date.now() - s.t0) / 1000), weak, mock};
+  store.hist.push({skill: s.skill, L: s.L, k, n: mock ? s.mock.q : n, est: mock ? t("examen blanc ", "practice exam ") + estLabel : estLabel, d: Date.now()}); store.hist = store.hist.slice(-60); save();
   S.sess = null; go("result");
 }
 V.result = () => {
@@ -881,7 +897,7 @@ V.result = () => {
     return `<main class="wrap run"><h1>${t("Bilan de la simulation", "Simulation summary")}</h1><div class="res"><section class="card"><p class="kind">${t("Indice moyen (indicatif)", "Average score (a guide only)")}</p><div class="big">${avg}<span class="muted" style="font-size:24px">/100</span></div><p>${avg >= 75 ? t("Réponses complètes et structurées pour ce niveau.", "Complete, well-structured answers for this level.") : avg >= 50 ? t("Base solide. Visez des réponses plus longues et les structures attendues à chaque question.", "Solid base. Aim for longer answers and the expected structures each time.") : t("Allongez vos réponses et intégrez les temps et connecteurs demandés.", "Make your answers longer and use the required tenses and linking words.")}</p><div class="go" style="justify-content:flex-start"><button class="btn lv" data-act="sim">${t("Nouvelle simulation", "New simulation")}</button>${r.L === "B" ? `<button class="ghost" data-act="btrain">${t("Entraînement B", "B training")}</button>` : ""}<button class="ghost" data-act="home">${t("Accueil", "Home")}</button></div></section>
      <section><h2>Questions</h2><div class="rev">${r.items.map(x => `<div class="rv${x.score < 50 ? " bad" : ""}"><span class="chip" style="--c:${LV[x.l].color}">${x.l}</span> <b>${x.score}/100</b><p lang="fr" style="margin:6px 0 0">${esc(x.q)}</p></div>`).join("") || `<p class="muted">${t("Aucune réponse analysée.", "No answers analysed.")}</p>`}</div></section></div></main>`;
   }
-  const pct = r.n ? Math.round(r.k / r.n * 100) : 0, reached = r.est && rank(r.est) >= rank(r.L);
+  const pct = r.mock ? Math.round(r.mock.sc / r.mock.q * 100) : r.n ? Math.round(r.k / r.n * 100) : 0, reached = r.est && rank(r.est) >= rank(r.L);
   const msg = reached ? t(`Objectif ${r.L} : en bonne voie.`, `Target ${r.L}: on track.`) + (rank(r.est) > rank(r.L) ? t(" Vous pourriez viser plus haut.", " You could aim higher.") : "") : t(`Pas encore ${r.L} : continuez à vous entraîner.`, `Not yet ${r.L}: keep practising.`);
   const lvRows = ORD.filter(l => r.by[l]).map(l => { const b = r.by[l], p = Math.round(b.k / b.n * 100); return `<div class="lvrow" style="--c:${LV[l].color}"><b>${l}</b><div class="hbar" style="--c:${LV[l].color}"><i style="width:${p}%"></i></div><span>${b.k}/${b.n}</span></div>`; }).join("");
   const weak = Object.entries(r.weak).sort((a, b) => b[1] - a[1]);
@@ -889,16 +905,99 @@ V.result = () => {
    <p class="kind">${two(SKN[r.skill])} · ${t("niveau visé", "target level")} ${r.L} · ${fmt(r.secs)}</p>
    <h1>${esc(msg)}</h1>
    <div class="res">
-    <section class="card"><div class="row" style="justify-content:space-between"><div><p class="kind">Score</p><div class="big">${pct}<span class="muted" style="font-size:24px">%</span></div><p class="muted">${r.k} ${t("bonnes réponses sur", "correct out of")} ${r.n}</p></div>
-     <div><p class="kind">${t("Niveau estimé", "Estimated level")}</p><span class="chip" style="--c:${r.est ? LV[r.est].color : "#aab4e0"};font-size:22px;padding:8px 18px">${esc(r.estLabel || "?")}</span></div></div>
+    <section class="card"><div class="row" style="justify-content:space-between"><div><p class="kind">Score</p><div class="big">${pct}<span class="muted" style="font-size:24px">%</span></div><p class="muted">${r.mock ? `${r.mock.sc}/${r.mock.q} ${t("selon le barème", "on the test scale")}` : `${r.k} ${t("bonnes réponses sur", "correct out of")} ${r.n}`}</p></div>
+     <div><p class="kind">${r.mock ? t("Niveau selon le barème", "Level on the score bands") : t("Niveau estimé", "Estimated level")}</p><span class="chip" style="--c:${(LV[r.est] || {}).color || "#aab4e0"};font-size:22px;padding:8px 18px">${esc(r.estLabel || "?")}</span></div></div>
      <h3 style="margin-top:18px">${t("Réussite par niveau de question", "Score by question level")}</h3>${lvRows}
-     <p class="small muted">${t("L'estimation retient le plus haut niveau réussi à 70 % ou plus. Indicatif seulement.", "The estimate is the highest level passed at 70% or more. A guide only.")}</p>
+     ${r.mock ? `<h3 style="margin-top:16px">${t("Barème, format non supervisé", "Score bands, unsupervised format")}</h3>${bandTable(D.FORMAT[r.skill].un, r.mock.band)}<p class="small muted">${t("Résultat indicatif : le vrai test a ses propres textes et questions.", "A guide only: the real test has its own texts and questions.")}</p>` : `<p class="small muted">${t("L'estimation retient le plus haut niveau réussi à 70 % ou plus. Indicatif seulement.", "The estimate is the highest level passed at 70% or more. A guide only.")}</p>`}
      ${weak.length ? `<h3 style="margin-top:16px">${t("À revoir", "To review")}</h3><div class="tags" lang="fr">${weak.map(([x, c]) => `<span>${esc(x)}${c > 1 ? " ×" + c : ""}</span>`).join("")}</div>` : ""}
-     <div class="go" style="justify-content:flex-start"><button class="btn lv" data-act="${{read: "startRead", write: "startWrite", listen: "startListen"}[r.skill]}">${t("Nouvelle séance", "New session")}</button><button class="ghost" data-act="home">${t("Accueil", "Home")}</button></div>
+     <div class="go" style="justify-content:flex-start"><button class="btn lv" data-act="${r.mock ? (r.skill === "read" ? "mockRead" : "mockWrite") : {read: "startRead", write: "startWrite", listen: "startListen"}[r.skill]}">${r.mock ? t("Nouvel examen blanc", "New practice exam") : t("Nouvelle séance", "New session")}</button>${r.skill === "write" ? `<button class="ghost" data-act="gram">${t("Grammaire ciblée", "Targeted grammar")}</button>` : ""}${r.skill === "read" ? `<button class="ghost" data-act="exam">${t("Stratégies de lecture", "Reading strategies")}</button>` : ""}<button class="ghost" data-act="home">${t("Accueil", "Home")}</button></div>
     </section>
     <section><h2>${t("Corrigé", "Answer key")}</h2><div class="rev">${r.ans.map((a, i) => `<div class="rv${a.ok ? "" : " bad"}"><p class="small muted" style="margin:0">${i + 1} · ${t("niveau", "level")} ${a.lvl}${a.ctx && r.skill === "read" ? " · " + esc(a.ctx) : ""}${a.t ? " · " + esc(a.t) : ""}</p><p lang="fr" style="margin:4px 0;font-weight:700">${esc(a.q)}</p><p lang="fr" style="margin:0">${a.ok ? `<span class="y">✓</span> ${esc(a.right)}` : `<span class="n">✗</span> <s>${esc(a.pick ?? "")}</s> → <b>${esc(a.right)}</b>`}</p>${r.skill !== "listen" && a.w ? `<p class="small muted" style="margin:6px 0 0">${esc(a.w)}</p>` : ""}</div>`).join("")}</div></section>
    </div></main>`;
 };
+
+
+/* ---------- targeted grammar ---------- */
+const gramT = id => D.GRAM.find(g => g.id === id);
+const forLv = (g, L) => g.lv.includes(L === "E" ? "C" : L);
+V.gram = () => {
+  const L = store.level, pri = D.GRAM.filter(g => forLv(g, L)), oth = D.GRAM.filter(g => !forLv(g, L));
+  const card = g => { const sc = store.gram[g.id]; return `<article class="card lc"><p class="kind">${g.lv.map(l => `<span class="chip" style="--c:${LV[l].color};font-size:12px;padding:2px 8px">${l}</span>`).join(" ")}</p><h3>${two([g.fr, g.en])}</h3><p>${esc(two(g.goal))}</p>
+      <p class="best">${sc != null ? t("Exercice", "Drill") + " " + sc + "/" + g.drill.length : t("Pas encore fait", "Not done yet")}</p>
+      <button class="btn${forLv(g, L) ? " lv" : ""}" data-act="glesson" data-v="${g.id}">${t("Ouvrir", "Open")}</button></article>`; };
+  return `<main class="wrap run">
+   <p class="kind">${t("Expression écrite", "Writing")} · ${t("niveau visé", "target level")} ${L}</p>
+   <h1>${t("Grammaire ciblée pour l'ELS", "Targeted grammar for the SLE")}</h1>
+   <p class="lead">${t("Les points qui reviennent le plus au test écrit : temps, accords, pronoms, relatifs, hypothèse, discours indirect, prépositions et anglicismes. Chaque fiche donne l'essentiel à retenir, les erreurs fréquentes et un exercice de 8 questions.", "The points that come up most in the written test: tenses, agreement, pronouns, relatives, hypotheses, reported speech, prepositions and anglicisms. Each sheet gives what to remember, common mistakes and an 8-question drill.")}</p>
+   <div class="row" style="margin:14px 0 6px"><button class="btn" data-act="exam">${t("Format de l'examen et examens blancs", "Test format and practice exams")}</button></div>
+   <h2 style="margin-top:22px">${t("Priorités pour le niveau", "Priorities for level")} ${L}</h2>
+   <div class="grid">${pri.map(card).join("")}</div>
+   ${oth.length ? `<h2 style="margin-top:28px">${t("Autres sujets", "Other topics")}</h2><div class="grid">${oth.map(card).join("")}</div>` : ""}</main>`;
+};
+function openGram(id) { const g = gramT(id); S.sess = {skill: "glesson", id, picks: {}, perm: g.drill.map(d => perm(d.o.length))}; go("glesson"); }
+V.glesson = () => {
+  const s = S.sess, g = gramT(s.id);
+  const rules = g.rules.map(r => `<li>${esc(two(r))}</li>`).join("");
+  const mis = g.mist.map(m => `<div><p style="margin:0" lang="fr"><s class="n">${esc(m[0])}</s> → <b class="y">${esc(m[1])}</b></p><p class="small muted" style="margin:4px 0 0">${esc(store.lang === "en" ? m[2] : m[3])}</p></div>`).join("");
+  const drill = g.drill.map((d, qi) => {
+    const pick = s.picks[qi], done = pick !== undefined;
+    const opts = s.perm[qi].map((oi, k) => `<button class="opt ${done ? (oi === 0 ? "ok" : (pick === oi ? "no" : "")) : ""}" data-act="pickG" data-v="${qi}:${oi}"${done ? " disabled" : ""}><em>${LET[k]}</em><span>${esc(d.o[oi])}</span></button>`).join("");
+    const q = esc(d.q).replace("___", `<span class="blank">${done ? esc(d.o[0]) : "&nbsp;"}</span>`);
+    return `<fieldset class="q"><legend lang="fr">${qi + 1}. ${q}</legend><div class="opts" lang="fr">${opts}</div>${done ? `<div class="why${pick === 0 ? "" : " bad"}">${pick === 0 ? t("Exact. ", "Correct. ") : ""}${esc(two(d.w))}</div>` : ""}</fieldset>`;
+  }).join("");
+  const nDone = Object.keys(s.picks).length, sc = g.drill.filter((d, i) => s.picks[i] === 0).length;
+  const i = D.GRAM.indexOf(g), nx = D.GRAM[i + 1];
+  return `<main class="wrap run" style="max-width:1000px">
+   <p class="kind"><button class="ghost" data-act="gram" style="min-height:36px;padding:4px 12px">← ${t("Grammaire ciblée", "Targeted grammar")}</button></p>
+   <h1>${two([g.fr, g.en])}</h1>
+   <p class="lead">${esc(two(g.goal))}</p>
+   <div class="fb">
+    <section class="card"><h3>${t("À retenir", "Remember")}</h3><ul class="rules">${rules}</ul></section>
+    <section class="card"><h3>${t("Exemples", "Examples")}</h3><ul class="phr" lang="fr" style="display:grid">${g.ex.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+     <h3 style="margin-top:16px">${t("Erreurs fréquentes", "Common mistakes")}</h3><div class="mis">${mis}</div></section>
+   </div>
+   <h2 style="margin-top:24px">${t("Exercice", "Drill")}${nDone === g.drill.length ? ` · ${sc}/${g.drill.length}` : ""}</h2>
+   <section class="qs">${drill}</section>
+   <div class="go">${nDone === g.drill.length ? `<button class="ghost" data-act="glesson" data-v="${g.id}">${t("Recommencer", "Try again")}</button>` : ""}<button class="ghost" data-act="startWrite">${t("Séance d'écriture", "Writing session")}</button>${nx ? `<button class="btn lv" data-act="glesson" data-v="${nx.id}">${t("Fiche suivante", "Next sheet")} : ${two([nx.fr, nx.en])}</button>` : ""}</div></main>`;
+};
+
+/* ---------- test format and practice exams ---------- */
+const bandOf = (fmtO, sc) => (fmtO.bands.find(b => sc >= b[1] && sc <= b[2]) || fmtO.bands[0])[0];
+const bandTable = (fmtO, hl) => `<table class="bands"><tr><th>${t("Niveau", "Level")}</th>${fmtO.bands.map(b => `<td class="${b[0] === hl ? "on" : ""}"${LV[b[0]] ? ` style="--c:${LV[b[0]].color}"` : ""}><b>${b[0]}</b></td>`).join("")}</tr><tr><th>${t("Points", "Score")}</th>${fmtO.bands.map(b => `<td class="${b[0] === hl ? "on" : ""}">${b[1]}–${b[2]}</td>`).join("")}</tr></table>`;
+V.exam = () => {
+  const F = D.FORMAT, tips = a => `<ul class="rules">${a.map(x => `<li>${esc(two(x))}</li>`).join("")}</ul>`;
+  const fmtCard = (k, name) => `<section class="card"><h2>${name}</h2>
+    <h3>${t("Format non supervisé (le plus courant)", "Unsupervised format (most common)")}</h3><p>${F[k].un.q} questions · ${F[k].un.min} minutes</p>${bandTable(F[k].un)}
+    <h3 style="margin-top:14px">${t("Format supervisé (seul format qui permet le E)", "Supervised format (the only one that allows an E)")}</h3><p>${F[k].sup.q} questions, ${t("dont", "including")} ${F[k].sup.q - F[k].sup.count} ${t("questions pilotes non comptées", "unscored pilot questions")} · ${F[k].sup.min} minutes</p>${bandTable(F[k].sup)}
+    <h3 style="margin-top:14px">${t("Stratégies", "Strategies")}</h3>${tips(k === "read" ? D.RTIPS : D.WTIPS)}
+    <div class="row" style="margin-top:14px"><button class="btn lv" data-act="${k === "read" ? "mockRead" : "mockWrite"}">${t("Examen blanc", "Practice exam")} : ${F[k].un.q} questions, ${F[k].un.min} min</button>${k === "write" ? `<button class="ghost" data-act="gram">${t("Grammaire ciblée", "Targeted grammar")}</button>` : ""}</div></section>`;
+  const qty = Object.values(D.QTY).map(q => `<div><b>${esc(t(q[0], q[1]))}</b><p class="small muted" style="margin:2px 0 0">${esc(t(q[2], q[3]))}</p></div>`).join("");
+  return `<main class="wrap run">
+   <p class="kind">${t("Préparer l'examen", "Prepare for the test")}</p>
+   <h1>${t("Format de l'examen et examens blancs", "Test format and practice exams")}</h1>
+   <p class="lead">${t("Les examens blancs reprennent la durée et le nombre de questions du format non supervisé, mélangent les niveaux A, B et C comme le vrai test et vous donnent un niveau selon le barème. Pas de corrigé avant la fin, pas d'indice, remise automatique à la fin du temps.", "Practice exams use the length and question count of the unsupervised format, mix levels A, B and C like the real test, and give you a level from the score bands. No answers until the end, no hints, automatic submission when time runs out.")}</p>
+   <div class="fb" style="margin-top:18px">${fmtCard("read", t("Compréhension de l'écrit", "Reading"))}${fmtCard("write", t("Expression écrite (grammaire)", "Written expression (grammar)"))}</div>
+   <section class="card" style="margin-top:18px"><h2>${t("Les types de questions en lecture", "Reading question types")}</h2><div class="mis">${qty}</div></section>
+   <p class="small muted" style="margin-top:16px">${t("Barèmes tels que présentés par des guides de préparation reconnus. Vérifiez les règles en vigueur sur le site de la Commission de la fonction publique.", "Score bands as given by established preparation guides. Check the current rules on the Public Service Commission website.")}</p></main>`;
+};
+function startMock(kind) {
+  const L = store.level, F = D.FORMAT[kind].un;
+  const s = {skill: kind, L, t0: Date.now(), used: [], answers: [], n: 0, hints: 0, mock: {min: F.min, q: F.q}};
+  if (kind === "read") {
+    const pick = l => { const p = shuf(D.READ.filter(x => x.l === l && !s.used.includes(x.id)))[0]; if (p) s.used.push(p.id); return p; };
+    const plan = [], seq = ["A", "A", "B", "B", "B", "B", "C", "C", "C"];
+    let nq = 0;
+    for (const l of seq) { if (nq >= F.q) break; const p = pick(l); if (p) { plan.push(p.id); nq += p.q.length; } }
+    s.used = []; s.queue = plan; s.total = plan.length; s.mock.q = nq;
+    loadPassage(s, passage(plan[0]));
+  } else {
+    const idx = l => shuf(D.WRITE.map((w, i) => i).filter(i => D.WRITE[i].l === l));
+    s.queue = [...idx("A").slice(0, 7), ...idx("B").slice(0, 13), ...idx("C").slice(0, 10)];
+    s.total = s.queue.length; s.mock.q = s.total; s.cur = L; s.up = 0; s.down = 0;
+    loadWrite(s);
+  }
+  S.sess = s; go(kind);
+}
 
 /* ---------- actions ---------- */
 const ACT = {
@@ -920,8 +1019,14 @@ const ACT = {
   hintR: v => { const s = S.sess, q = +v, p = passage(s.pid), el = s.elim[q] = s.elim[q] || []; const wrong = shuf([1, 2, 3].filter(i => i < p.q[q].o.length && !el.includes(i) && s.picks[q] !== i)); if (!wrong.length) return; el.push(wrong[0]); s.hints--; render(); },
   checkR, nextR,
   pickW: v => { S.sess.pick = +v; render(); },
-  hintW: () => { const s = S.sess, it = D.WRITE[s.idx], right = it.k === "error" ? it.a : 0; const wrong = shuf([0, 1, 2, 3].filter(i => i !== right && s.pick !== i)); s.elim.push(wrong[0]); s.hintOn = true; s.hints--; render(); },
+  hintW: () => { const s = S.sess, it = D.WRITE[s.idx], right = rightW(it); const wrong = shuf([0, 1, 2, 3].filter(i => i !== right && s.pick !== i)); s.elim.push(wrong[0]); s.hintOn = true; s.hints--; render(); },
   checkW, nextW,
+  gram: () => { micStop(); S.sess = null; go("gram"); },
+  glesson: v => openGram(v),
+  pickG: v => { const s = S.sess, [q, o] = v.split(":").map(Number); s.picks[q] = o; const g = gramT(s.id); if (Object.keys(s.picks).length === g.drill.length) { store.gram[g.id] = g.drill.filter((d, i) => s.picks[i] === 0).length; save(); } render(); },
+  exam: () => { micStop(); S.sess = null; go("exam"); },
+  mockRead: () => startMock("read"),
+  mockWrite: () => startMock("write"),
   play: () => { const s = S.sess, it = D.LISTEN[s.items[s.i]]; if (!say(it.x, LV[s.L].rate)) s.noVoice = true; s.plays++; render(); },
   showText: () => { S.sess.showText = true; render(); },
   pickL: v => { const [q, o] = v.split(":").map(Number); S.sess.picks[q] = o; render(); },
@@ -961,10 +1066,10 @@ function tick() {
   const s = S.sess; if (!s) return;
   if (S.view === "read" || S.view === "write") {
     const el = $("#clock"); if (!el) return;
-    const lim = (s.skill === "read" ? LV[s.L].readMin : LV[s.L].writeMin) * 60, e = (Date.now() - s.t0) / 1000;
+    const lim = (s.mock ? s.mock.min : s.skill === "read" ? LV[s.L].readMin : LV[s.L].writeMin) * 60, e = (Date.now() - s.t0) / 1000;
     if (!lim) { el.textContent = fmt(e); return; }
     const r = lim - e;
-    if (r < 0 && LV[s.L].strict) { if (s.skill === "read") { const p = passage(s.pid); p.q.forEach((q, qi) => s.answers.push({lvl: p.l, ok: s.picks[qi] === 0, q: q.q, ctx: p.t, pick: q.o[s.picks[qi]] ?? t("(sans réponse)", "(no answer)"), right: q.o[0], w: q.w})); } return finish(); }
+    if (r < 0 && (s.mock || LV[s.L].strict)) { if (s.skill === "read") { const p = passage(s.pid); p.q.forEach((q, qi) => s.answers.push({lvl: p.l, ok: s.picks[qi] === 0, q: q.q, ctx: p.t, pick: q.o[s.picks[qi]] ?? t("(sans réponse)", "(no answer)"), right: q.o[0], w: q.w})); } return finish(); }
     el.textContent = (r < 0 ? "+" : "") + fmt(Math.abs(r));
     el.classList.toggle("over", r < 0); el.classList.toggle("low", r >= 0 && r < 60);
   }
@@ -982,7 +1087,7 @@ function tick() {
 /* ---------- boot ---------- */
 const hot = window.claude && window.claude.hot;
 function start(d) {
-  if (d && d.S && V[d.S.view] && (d.S.view === "home" || d.S.view === "oral" || d.S.view === "btrain" || (d.S.view === "interview" && d.S.sess && d.S.sess.st !== "thinking" && d.S.sess.st !== "evaluating") || (d.S.view !== "interview" && d.S.sess) || d.S.res)) S = d.S;
+  if (d && d.S && V[d.S.view] && (d.S.view === "home" || d.S.view === "oral" || d.S.view === "btrain" || d.S.view === "gram" || d.S.view === "exam" || (d.S.view === "interview" && d.S.sess && d.S.sess.st !== "thinking" && d.S.sess.st !== "evaluating") || (d.S.view !== "interview" && d.S.sess) || d.S.res)) S = d.S;
   render(); setInterval(tick, 500);
 }
 if (hot) { hot.snapshot(() => ({S: JSON.parse(JSON.stringify(S))})); hot.ready(start); } else start({});
